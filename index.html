@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giải Rubik 2×2</title>
+  <meta name="description" content="Học cách tự giải Rubik 2×2 qua từng trường hợp có hình minh hoạ, hoặc nhập màu khối của bạn để lấy lời giải ngắn nhất.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="top__title">Giải Rubik 2×2</h1>
+    <div class="tabs" role="tablist" aria-label="Chế độ">
+      <button class="tabs__btn" role="tab" id="tabbtn-learn" aria-controls="tab-learn" aria-selected="true">Học cách giải</button>
+      <button class="tabs__btn" role="tab" id="tabbtn-solve" aria-controls="tab-solve" aria-selected="false">Nhập khối để giải</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Khối 3D minh hoạ">
+      <div class="stage__caption">
+        <h2 class="stage__title" id="cap-title"></h2>
+        <p class="stage__text" id="cap-text"></p>
+      </div>
+      <div class="stage__cube" id="cube" aria-hidden="true"></div>
+      <p class="stage__hint">Kéo khối để xoay góc nhìn</p>
+      <ol class="chips" id="chips" aria-label="Các bước xoay"></ol>
+      <div class="controls">
+        <button type="button" class="btn" id="btn-reset">Về đầu</button>
+        <button type="button" class="btn" id="btn-back">Lùi</button>
+        <button type="button" class="btn btn--primary" id="btn-play">Chạy</button>
+        <button type="button" class="btn" id="btn-next">Tiếp</button>
+        <span class="controls__count" id="count" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <div class="content">
+      <section id="tab-learn" role="tabpanel" aria-labelledby="tabbtn-learn">
+        <p class="lead">Cách giải cho người mới gồm ba bước: xếp tầng trắng, làm vàng mặt trên, rồi đưa các góc tầng trên về đúng chỗ. Bấm vào một trường hợp để xem khối 3D thực hiện từng nước.</p>
+        <div id="lessons"></div>
+      </section>
+
+      <section id="tab-solve" role="tabpanel" aria-labelledby="tabbtn-solve" hidden>
+        <p class="lead">Cầm khối cố định một hướng, chọn màu rồi bấm vào từng ô cho giống khối thật. Khối 3D đổi màu theo để bạn đối chiếu.</p>
+
+        <div class="palette" id="palette" role="radiogroup" aria-label="Màu đang chọn"></div>
+
+        <div class="net" id="net"></div>
+
+        <ul class="net-help">
+          <li><b>Trên</b>: vẽ như khi nghiêng khối về phía bạn.</li>
+          <li><b>Dưới</b>: vẽ như khi ngửa khối ra phía sau.</li>
+          <li><b>Sau</b>: vẽ như khi xoay cả khối nửa vòng quanh trục dọc.</li>
+        </ul>
+
+        <div class="actions">
+          <button type="button" class="btn btn--primary btn--big" id="btn-solve">Giải khối này</button>
+          <button type="button" class="btn" id="btn-scramble">Xáo ngẫu nhiên</button>
+          <button type="button" class="btn" id="btn-solved">Đặt về đã giải</button>
+          <button type="button" class="btn" id="btn-clear">Xoá hết màu</button>
+        </div>
+
+        <div class="result" id="result" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/cube.js"></script>
+  <script src="js/cube3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
