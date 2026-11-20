@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Giải Rubik 2×2</title>
-  <meta name="description" content="Học cách tự giải Rubik 2×2 qua từng trường hợp có hình minh hoạ, hoặc nhập màu khối của bạn để lấy lời giải ngắn nhất.">
+  <title>Giải Rubik</title>
+  <meta name="description" content="Học cách tự giải Rubik 2×2, 3×3, 4×4 và Skewb qua từng trường hợp có hình minh hoạ, hoặc nhập màu khối của bạn để lấy lời giải ngắn nhất.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -12,7 +12,8 @@
 </head>
 <body>
   <header class="top">
-    <h1 class="top__title">Giải Rubik 2×2</h1>
+    <h1 class="top__title">Giải Rubik <span id="title-name">2×2</span></h1>
+    <div class="tabs tabs--puzzles" id="puzzles" role="group" aria-label="Loại khối"></div>
     <div class="tabs" role="tablist" aria-label="Chế độ">
       <button class="tabs__btn" role="tab" id="tabbtn-learn" aria-controls="tab-learn" aria-selected="true">Học cách giải</button>
       <button class="tabs__btn" role="tab" id="tabbtn-solve" aria-controls="tab-solve" aria-selected="false">Nhập khối để giải</button>
@@ -26,20 +27,21 @@
         <p class="stage__text" id="cap-text"></p>
       </div>
       <div class="stage__cube" id="cube" aria-hidden="true"></div>
-      <p class="stage__hint">Kéo khối để xoay góc nhìn</p>
+      <p class="stage__hint">Kéo khối để xoay góc nhìn, bấm đúp để về góc ban đầu</p>
       <ol class="chips" id="chips" aria-label="Các bước xoay"></ol>
       <div class="controls">
         <button type="button" class="btn" id="btn-reset">Về đầu</button>
         <button type="button" class="btn" id="btn-back">Lùi</button>
         <button type="button" class="btn btn--primary" id="btn-play">Chạy</button>
         <button type="button" class="btn" id="btn-next">Tiếp</button>
+        <button type="button" class="btn btn--quiet" id="btn-speed">Tốc độ 1×</button>
         <span class="controls__count" id="count" aria-live="polite"></span>
       </div>
     </section>
 
     <div class="content">
       <section id="tab-learn" role="tabpanel" aria-labelledby="tabbtn-learn">
-        <p class="lead">Cách giải cho người mới gồm ba bước: xếp tầng trắng, làm vàng mặt trên, rồi đưa các góc tầng trên về đúng chỗ. Bấm vào một trường hợp để xem khối 3D thực hiện từng nước.</p>
+        <p class="lead" id="learn-lead"></p>
         <div id="lessons"></div>
       </section>
 
@@ -68,8 +70,13 @@
     </div>
   </main>
 
+  <script src="js/nxn.js"></script>
   <script src="js/cube.js"></script>
-  <script src="js/cube3d.js"></script>
+  <script src="js/solve3.js"></script>
+  <script src="js/solve4.js"></script>
+  <script src="js/skewb.js"></script>
+  <script src="js/view3d.js"></script>
+  <script src="js/lessons.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

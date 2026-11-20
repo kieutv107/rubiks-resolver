@@ -225,7 +225,8 @@
 
   /* Giải từ 24 màu bất kỳ (mã màu 0..5). Khối được cầm thế nào cũng được:
    * góc dưới-sau-trái được coi là mốc, lời giải chỉ dùng U, R, F. */
-  function solveColors(colors) {
+  // Kiểm tra 24 ô góc và suy ra bảng màu (màu -> mặt) từ góc dưới-sau-trái.
+  function analyze(colors) {
     const count = new Array(6).fill(0);
     for (const c of colors) {
       if (!(c >= 0 && c < 6)) return { ok: false, error: 'unfilled' };
@@ -254,7 +255,13 @@
 
     const cubies = toCubies(colors.map((c) => map[c]));
     if (cubies.error) return { ok: false, error: cubies.error };
-    const moves = solveCubies(cubies);
+    return { ok: true, map, cubies };
+  }
+
+  function solveColors(colors) {
+    const a = analyze(colors);
+    if (!a.ok) return a;
+    const moves = solveCubies(a.cubies);
     if (!moves) return { ok: false, error: 'corner' };
     return { ok: true, moves };
   }
@@ -281,7 +288,7 @@
   const api = {
     FACES, NORMALS, STICKERS, CORNERS, CORNER_FACELETS,
     solvedState, applyMove, applyAlg, parseAlg, moveToString, algToString,
-    invertMove, invertAlg, solveColors, isSolved, randomScramble, buildTables,
+    invertMove, invertAlg, analyze, solveColors, isSolved, randomScramble, buildTables,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Cube = api;
