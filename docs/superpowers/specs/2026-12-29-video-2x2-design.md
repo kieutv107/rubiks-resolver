@@ -67,7 +67,10 @@ ghép bằng ffmpeg; (b) Remotion; (c) Motion Canvas. Chọn (a) vì dùng lại
   Không có đèn pha thì làm một lần từ hướng bất kỳ, sẽ xuất hiện đúng một mặt có đèn pha.
   Cuối cùng xoay U cho khớp.
 
-**Thời lượng:** 9 đến 10 phút, tối đa 12, chia chương.
+**Thời lượng:** nhắm 10 đến 11 phút, tối đa 12, chia chương. Thời lượng từng chương trong
+bảng là mục tiêu, không phải giới hạn cứng; giới hạn cứng duy nhất là 12 phút cho cả video.
+Nếu lời đọc dài quá, cắt theo thứ tự: ví dụ thứ hai của mỗi bước, rồi tới các đoạn "lỗi hay
+gặp". Không cắt các lần quay chậm và các thẻ tạm dừng. (Người dựng tự quyết.)
 
 **Dàn ý**
 
@@ -80,7 +83,7 @@ ghép bằng ffmpeg; (b) Remotion; (c) Motion Canvas. Chọn (a) vì dùng lại
 | Bước 2 | khoảng 2:30 | Sune quay chậm rồi quay nhanh. Ba quy tắc đặt góc. Một ví dụ cần hai lần Sune. Thẻ tạm dừng. |
 | Bước 3 | khoảng 2:00 | Đèn pha. Công thức chia thành cụm, có hình nhìn từ trên và mũi tên. Trường hợp không có đèn pha. Thẻ tạm dừng. |
 | Giải lại | 1:00 | Khối ở giây đầu tiên được giải từ đầu tới cuối, không dừng, có nhãn từng bước. |
-| Kết | 0:25 | Tóm tắt ba chuỗi nước. Dẫn về trang web để học bảy trường hợp và luyện tập. |
+| Kết | 0:25 | Tóm tắt ba chuỗi nước. Dẫn về trang web để học bảy trường hợp và luyện tập. Địa chỉ hiện trên màn hình và trong lời đọc: `rubiks-resolver.vercel.app`, là địa chỉ trang đang chạy. (Người dựng tự quyết.) |
 
 Mỗi bước có một đoạn "lỗi hay gặp": nghiêng khối làm trắng rời mặt dưới; bỏ qua màu bên;
 lặp Sune mà không đặt lại góc trước-trái; hoảng khi tầng trắng trông hỏng giữa chừng; đặt đèn
@@ -93,9 +96,15 @@ pha sai bên; quên nước U cuối.
 - Các ô chưa cần nhìn được tô xám; mỗi lúc chỉ làm nổi một thứ.
 - Dải ký hiệu: mỗi nước là chữ cái kèm chữ chỉ hướng tiếng Việt bên dưới, nước đang xoay
   được làm sáng, cụm nước được gạch chân như trên trang web.
-- Nhãn bước và thanh tiến độ ba đoạn luôn hiện. Khối của giây đầu tiên nằm thu nhỏ ở góc.
+- Nhãn bước và thanh tiến độ ba đoạn luôn hiện.
+- Khối ví dụ: một khối bị xáo cố định xuất hiện ở mở đầu và được giải trọn vẹn ở chương
+  "Giải lại". Giữa hai chỗ đó, nó nằm thu nhỏ ở góc màn hình, đứng yên ở trạng thái bị xáo,
+  như lời nhắc về đích đến. Các chương dạy dùng trạng thái riêng cho từng cảnh, chọn sao cho
+  dễ nhìn nhất, không phải giải dần khối ví dụ. (Người dựng tự quyết.)
 - Hình nhìn từ trên với mũi tên cho bước 2 và bước 3.
-- Thẻ tạm dừng đứng hình 4 giây: "Tạm dừng. Khối của bạn phải giống thế này."
+- Thẻ tạm dừng đứng hình 4 giây: "Tạm dừng. Khối của bạn phải giống thế này." Vì mỗi người
+  xem có một khối bị xáo khác nhau, thẻ chỉ chiếu trạng thái đích của bước đó: phần đã xong
+  có màu, phần còn lại tô xám. (Người dựng tự quyết.)
 - Chữ trên màn hình chỉ là từ khoá; toàn bộ lời đọc nằm trong tệp phụ đề rời.
 
 ## Sản xuất
