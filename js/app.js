@@ -38,6 +38,7 @@
     twoLayers: (s, M) => s.pos[1] === M && s.type !== 'center',
     topCross: (s, M) => s.pos[1] === M && s.type !== 'center' && !(s.type === 'edge' && s.face === 0),
     topEdges: (s, M) => s.pos[1] === M && s.type === 'corner',
+    topCorners: (s, M) => s.pos[1] === M && s.type === 'edge' && s.face !== 0,
     centers: (s) => s.type !== 'center',
     noCorners: (s) => s.type === 'corner',
     bottomFace: (s) => s.face !== 3,

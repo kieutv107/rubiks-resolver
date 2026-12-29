@@ -219,6 +219,75 @@
     },
   ];
 
+  /* 3×3 có hai phương pháp: cách theo tầng cho người mới và CFOP để giải nhanh.
+   * Đây là CFOP nhập môn: F2L theo trực giác, OLL và PLL mỗi phần chia làm hai lượt.
+   * Mọi công thức chỉ dùng nước quay mặt, không cần M hay xoay cả khối. */
+  LESSONS.p3.methods = [
+    { name: 'Cho người mới', lead: LESSONS.p3.lead, steps: LESSONS.p3.steps },
+    {
+      name: 'CFOP (giải nhanh)',
+      lead: 'CFOP là phương pháp giải nhanh 3×3 phổ biến nhất, gồm bốn phần: chữ thập (Cross), hai tầng đầu (F2L), làm vàng mặt trên (OLL) và hoán vị tầng trên (PLL). Khác biệt lớn nhất so với cách cho người mới là F2L: góc trắng và cạnh tầng giữa được ghép thành cặp rồi đưa vào cùng lúc. Bài này dạy bản nhập môn: OLL và PLL mỗi phần chia làm hai lượt, nên chỉ cần thuộc 10 công thức OLL và 6 công thức PLL thay vì 57 và 21 của bản đầy đủ.',
+      steps: [
+        {
+          color: 3, title: 'Chữ thập trắng (Cross)', mask: 'cross', fig: 'mini',
+          intro: 'Vẫn là chữ thập trắng như cách cho người mới, nhưng làm thẳng ở mặt dưới: giữ tâm trắng ở dưới suốt lúc giải để không phải lật khối. Trước khi xoay, quan sát cả bốn cạnh trắng và tính trước đường đi; chữ thập nào cũng làm được trong tối đa 8 nước. Bước này không có công thức. Hai trường hợp dưới đây chỉ để nhắc lại cách đưa một cạnh từ tầng trên xuống.',
+          cases: LESSONS.p3.steps[0].cases,
+        },
+        {
+          color: 2, title: 'Hai tầng đầu (F2L)', mask: 'twoLayers', fig: 'mini',
+          intro: 'Mỗi góc trắng đi cùng một cạnh tầng giữa có chung hai màu bên; hai mảnh đó làm thành một cặp, và có bốn cặp cho bốn chỗ trống. Tìm một cặp ở tầng trên, cầm khối sao cho chỗ của nó ở trước-phải, xoay tầng trên (U) cho giống một trong các hình rồi làm công thức. Trong hình, chỗ trống thuộc về màu xanh lá và cam; các ô xám là tầng trên, chưa cần quan tâm. Nếu góc hoặc cạnh đang kẹt ở một chỗ sai, cầm khối để chỗ đó ở trước-phải rồi làm R U R\' để đẩy nó lên tầng trên. Khi đã quen, hãy tự ghép cặp bằng trực giác thay vì nhớ công thức.',
+          cases: [
+            { name: 'Cặp đã ghép, nằm bên phải', alg: "U R U' R'", desc: 'Góc và cạnh dính nhau thành một khối ở bên phải tầng trên, ô trắng của góc hướng về phía bạn.' },
+            { name: 'Cặp đã ghép, nằm phía trước', alg: "U' F' U F", desc: 'Góc và cạnh dính nhau thành một khối ở phía trước tầng trên, ô trắng của góc hướng sang phải.' },
+            { name: 'Tách rời, trắng hướng sang phải', alg: "R U R'", desc: 'Góc ở trên chỗ trống, ô trắng hướng sang phải. Cạnh ở phía sau tầng trên, ô ở mặt trên của nó trùng màu với tâm mặt trước.' },
+            { name: 'Tách rời, trắng hướng về phía bạn', alg: "F' U' F", desc: 'Góc ở trên chỗ trống, ô trắng hướng về phía bạn. Cạnh ở bên trái tầng trên, ô ở mặt trên của nó trùng màu với tâm mặt phải.' },
+            { name: 'Trắng hướng lên, cạnh bên phải', alg: "R U2 R' U' R U R'", desc: 'Góc ở trên chỗ trống, ô trắng hướng lên trên. Cạnh nằm sát góc ở bên phải, ô ở mặt bên trùng màu với tâm mặt phải.' },
+            { name: 'Trắng hướng lên, cạnh phía trước', alg: "F' U2 F U F' U' F", desc: 'Góc ở trên chỗ trống, ô trắng hướng lên trên. Cạnh nằm sát góc ở phía trước, ô ở mặt bên trùng màu với tâm mặt trước.' },
+            { name: 'Trắng hướng lên, cạnh đã vào chỗ', alg: "R U R' U' R U R' U' R U R'", desc: 'Cạnh đã nằm đúng ở tầng giữa, góc ở ngay phía trên với ô trắng hướng lên. Lặp R U R\' U\' ba lần, bỏ nước U\' cuối.' },
+            { name: 'Góc đã vào chỗ, cạnh phía trước', alg: "U R U' R' U' F' U F", desc: 'Góc trắng đã đúng. Cạnh ở phía trước tầng trên, ô ở mặt bên trùng màu với tâm mặt trước. Đây là công thức tầng giữa của cách cho người mới.' },
+            { name: 'Góc đã vào chỗ, cạnh bên phải', alg: "U' F' U F U R U' R'", desc: 'Góc trắng đã đúng. Cạnh ở bên phải tầng trên, ô ở mặt bên trùng màu với tâm mặt phải.' },
+          ],
+        },
+        {
+          color: 0, title: 'OLL lượt 1: chữ thập vàng', mask: 'topCross', fig: 'top',
+          intro: 'OLL làm cho cả mặt trên thành màu vàng, chưa cần đúng chỗ. Bản nhập môn chia làm hai lượt. Lượt đầu chỉ nhìn bốn cạnh của mặt trên và dùng ba công thức chữ thập vàng đã biết. Nếu chữ thập vàng đã có sẵn thì bỏ qua lượt này.',
+          cases: LESSONS.p3.steps[3].cases,
+        },
+        {
+          color: 0, title: 'OLL lượt 2: làm vàng bốn góc', mask: 'topSides', fig: 'top',
+          intro: 'Chữ thập vàng đã xong, giờ đếm số góc có ô vàng ở mặt trên rồi xoay tầng trên (U) cho giống một trong bảy hình. Hình vẽ nhìn từ trên xuống, các thanh mỏng là ô ở mặt bên. Chỉ cần quan tâm màu vàng. Mỗi hình một công thức, làm xong là cả mặt trên vàng.',
+          cases: [
+            { name: 'Sune', alg: "R U R' U R U2 R'", desc: 'Một góc vàng ở trước-trái. Ô vàng của góc trước-phải hướng về phía bạn.' },
+            { name: 'Sune ngược', alg: "R U2 R' U' R U' R'", desc: 'Một góc vàng ở sau-phải. Ô vàng của góc trước-phải hướng sang phải.' },
+            { name: 'Chữ H', alg: "R U R' U R U' R' U R U2 R'", desc: 'Không có góc vàng nào ở trên. Hai ô vàng hướng sang trái, hai ô hướng sang phải.' },
+            { name: 'Chữ Pi', alg: "R U2 R2 U' R2 U' R2 U2 R", desc: 'Không có góc vàng nào ở trên. Hai ô vàng cùng hướng sang trái, hai ô kia hướng ra trước và ra sau.' },
+            { name: 'Đèn pha', alg: "R2 D R' U2 R D' R' U2 R'", desc: 'Hai góc vàng nằm phía sau. Hai ô vàng còn lại cùng hướng về phía bạn.' },
+            { name: 'Chữ T', alg: "L F R' F' L' F R F'", desc: 'Hai góc vàng nằm bên phải. Hai ô vàng còn lại hướng ra trước và ra sau.' },
+            { name: 'Đường chéo', alg: "F R' F' L F R F' L'", desc: 'Hai góc vàng nằm chéo nhau: sau-trái và trước-phải. Ô vàng của góc trước-trái hướng về phía bạn, của góc sau-phải hướng sang phải.' },
+          ],
+        },
+        {
+          color: 5, title: 'PLL lượt 1: đưa bốn góc về đúng chỗ', mask: 'topCorners', fig: 'top',
+          intro: 'PLL đổi chỗ các mảnh tầng trên mà vẫn giữ mặt vàng. Lượt đầu chỉ nhìn các góc: tìm mặt bên có hai ô góc cùng màu, gọi là “đèn pha”. Nếu cả bốn mặt bên đều có đèn pha thì các góc đã xong, bỏ qua lượt này. Hai công thức dưới đây cũng làm đổi chỗ vài cạnh; không sao, vì các cạnh được sửa ở lượt sau.',
+          cases: [
+            { name: 'Đổi hai góc kề nhau', alg: "R U R' F' R U R' U' R' F R2 U' R'", desc: 'Đúng một mặt bên có đèn pha. Xoay tầng trên để đèn pha nằm bên trái rồi làm công thức.' },
+            { name: 'Đổi hai góc chéo nhau', alg: "F R U' R' U' R U R' F' R U R' U' R' F R F'", desc: 'Không mặt bên nào có đèn pha. Cầm hướng nào cũng được.' },
+          ],
+        },
+        {
+          color: 5, title: 'PLL lượt 2: đưa bốn cạnh về đúng chỗ', fig: 'top',
+          intro: 'Xoay tầng trên (U) cho bốn góc khớp màu với tầng dưới, rồi nhìn bốn cạnh. Nếu có một mặt bên đã liền màu thì ba cạnh còn lại đổi chỗ theo vòng: đặt mặt đã xong ra phía sau và xem cạnh phía trước mang màu của mặt nào. Nếu không mặt nào liền màu thì các cạnh đổi chỗ theo hai cặp. Làm xong công thức là khối được giải.',
+          cases: [
+            { name: 'Ba cạnh đổi vòng, chiều 1', alg: "R U' R U R U R U' R' U' R2", desc: 'Mặt sau đã liền màu. Cạnh phía trước mang màu của mặt phải.' },
+            { name: 'Ba cạnh đổi vòng, chiều 2', alg: "R2 U R U R' U' R' U' R' U R'", desc: 'Mặt sau đã liền màu. Cạnh phía trước mang màu của mặt trái.' },
+            { name: 'Đổi hai cặp đối nhau', alg: 'R2 U2 R U2 R2 U2 R2 U2 R U2 R2', desc: 'Cạnh trước đổi với cạnh sau, cạnh trái đổi với cạnh phải: mỗi cạnh mang màu của mặt đối diện.' },
+            { name: 'Đổi hai cặp kề nhau', alg: "R' U' R U' R U R U' R' U R U R2 U' R' U2", desc: 'Cạnh trước đổi với cạnh trái, cạnh sau đổi với cạnh phải. Cạnh phía trước mang màu của mặt trái.' },
+          ],
+        },
+      ],
+    },
+  ];
+
   if (typeof module !== 'undefined' && module.exports) module.exports = LESSONS;
   else root.LESSONS = LESSONS;
 })(typeof window !== 'undefined' ? window : globalThis);
