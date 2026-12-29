@@ -68,7 +68,8 @@
       $('btn-next').addEventListener('click', () => { this.pause(); this.next(); });
       this.btnPlay.addEventListener('click', () => this.toggle());
       $('btn-speed').addEventListener('click', () => {
-        this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1;
+        const speeds = [0.5, 1, 2, 4];
+        this.speed = speeds[(speeds.indexOf(this.speed) + 1) % speeds.length];
         $('btn-speed').textContent = `Tốc độ ${this.speed}×`;
       });
     }
