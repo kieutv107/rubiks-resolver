@@ -46,10 +46,49 @@
     skCorners: (s) => s.type === 'center' && s.face !== 3,
     skYellow: (s) => s.type === 'center' && s.face !== 3 && s.face !== 0,
   };
+  /* Công thức có ngoặc: "(R U R' U')×2 F" → các nước đã trải phẳng, cụm của từng nước
+   * (-1 nếu nước đứng riêng) và các phần để hiển thị. Mỗi lần lặp là một cụm riêng. */
+  function parseAlg(model, alg) {
+    const moves = [], group = [], sizes = [], parts = [];
+    const re = /\(([^)]*)\)(?:×(\d+))?|(\S+)/g;
+    let m;
+    while ((m = re.exec(alg))) {
+      if (m[3]) {
+        moves.push(...model.parse(m[3]));
+        group.push(-1);
+        parts.push({ text: m[3] });
+      } else {
+        const inner = model.parse(m[1]);
+        for (let k = 0; k < +(m[2] || 1); k++) {
+          inner.forEach((mv) => { moves.push(mv); group.push(sizes.length); });
+          sizes.push(inner.length);
+        }
+        parts.push({ text: m[0], key: model.algToString(inner) });
+      }
+    }
+    return { moves, group, parts };
+  }
+  // Tên các cụm nước của loại khối đang xem: chuỗi nước → tên.
+  function blockNames(puzzle) {
+    const map = new Map();
+    (window.LESSONS[puzzle.id].blocks || []).forEach((b) => map.set(puzzle.model.algToString(puzzle.model.parse(b.alg)), b.name));
+    return map;
+  }
+  // Tên cụm cho từng nước (null nếu nước không thuộc cụm có tên).
+  function groupLabels(model, parsed, names) {
+    const starts = [];
+    parsed.group.forEach((g, k) => { if (g >= 0 && starts[g] == null) starts[g] = k; });
+    return parsed.group.map((g, k) => {
+      if (g < 0) return null;
+      let end = starts[g];
+      while (parsed.group[end] === g) end++;
+      return names.get(model.algToString(parsed.moves.slice(starts[g], end))) || null;
+    });
+  }
   function caseState(model, alg, mask) {
     const s = model.solved();
     if (mask) model.stickers.forEach((st, i) => { if (MASKS[mask](st, model.M)) s[i] = GRAY; });
-    return model.applyAlg(s, model.invertAlg(model.parse(alg)));
+    return model.applyAlg(s, model.invertAlg(parseAlg(model, alg).moves));
   }
 
   /* ---------- Trình phát trên sân khấu ---------- */
@@ -90,11 +129,13 @@
     }
     gap(ms) { return (reduceMotion.matches ? 600 : ms) / this.speed; }
 
-    load(state, moves, caption) {
+    // groups (tuỳ chọn): { group: cụm của từng nước, label: tên cụm của từng nước }
+    load(state, moves, caption, groups) {
       this.pause();
       this.view.cancel();
       this.start = state.slice();
       this.moves = moves || [];
+      this.groups = groups && groups.group.length === this.moves.length ? groups : null;
       this.i = 0;
       this.view.setState(state);
       if (caption) {
@@ -103,6 +144,10 @@
       }
       this.chips.replaceChildren(...this.moves.map((m, k) => {
         const li = h('li');
+        const g = this.groups ? this.groups.group[k] : -1;
+        if (g >= 0) {
+          li.className = 'chips__g chips__g--' + (g % 2 ? 'b' : 'a') + (k && this.groups.group[k - 1] === g ? '' : ' chips__g--start');
+        }
         const b = h('button', 'chip', this.model.str(m));
         b.type = 'button';
         b.title = 'Nhảy tới sau bước ' + (k + 1);
@@ -126,7 +171,8 @@
         this.chips.scrollLeft = cur.offsetLeft - this.chips.clientWidth / 2;
         this.chips.scrollTop = cur.offsetTop - this.chips.clientHeight / 2;
       }
-      $('count').textContent = n ? `${this.i} / ${n}` : '';
+      const label = this.groups && this.i < n ? this.groups.label[this.i] : null;
+      $('count').textContent = n ? `${label ? label + ' · ' : ''}${this.i} / ${n}` : '';
       this.btnPlay.textContent = this.playing ? 'Dừng' : (n && this.i >= n ? 'Xem lại' : 'Chạy');
       this.btnPlay.disabled = !n;
       $('btn-next').disabled = !n || this.i >= n;
@@ -316,6 +362,34 @@
     const root = $('lessons');
     root.replaceChildren();
     activeCase = null;
+    const names = blockNames(puzzle);
+    // Hiện công thức với mỗi cụm là một khối không bị ngắt dòng.
+    const algEl = (parsed) => {
+      const el = h('span', 'case__alg');
+      parsed.parts.forEach((p, k) => {
+        if (k) el.append(' ');
+        const part = h('span', p.key ? 'alg__g' : 'alg__m', p.text);
+        if (p.key && names.has(p.key)) part.title = names.get(p.key);
+        el.appendChild(part);
+      });
+      return el;
+    };
+    const introEl = (intro) => {
+      if (typeof intro === 'string') return h('p', 'step__intro', intro);
+      const ul = h('ul', 'step__intro step__lines');
+      intro.forEach(([label, text]) => {
+        const li = h('li');
+        li.append(h('b', null, label + ': '), text);
+        ul.appendChild(li);
+      });
+      return ul;
+    };
+    const playCase = (btn, state, parsed, caption) => {
+      setActiveCase(btn);
+      learnView = { state, moves: parsed.moves, caption, groups: { group: parsed.group, label: groupLabels(model, parsed, names) } };
+      player.load(state, parsed.moves, caption, learnView.groups);
+      player.play();
+    };
     document.querySelectorAll('#tab-learn .methods').forEach((el) => el.remove());
 
     if (methods.length > 1) {
@@ -364,29 +438,56 @@
     sec0.appendChild(pad);
     root.appendChild(sec0);
 
+    if (L.terms) {
+      const sec = h('section', 'step');
+      const head = h('h2', 'step__title');
+      head.append(badge('Aa', GRAY), 'Tên các mảnh và vị trí');
+      const dl = h('dl', 'terms');
+      L.terms.forEach(([term, def]) => dl.append(h('dt', null, term), h('dd', null, def)));
+      sec.append(head, dl);
+      root.appendChild(sec);
+    }
+
+    if (L.blocks) {
+      const sec = h('section', 'step');
+      const head = h('h2', 'step__title');
+      head.append(badge('( )', GRAY), 'Các cụm nước hay gặp');
+      sec.append(head, h('p', 'step__intro', 'Nhiều công thức được ghép từ vài cụm nước giống nhau. Thuộc các cụm này trước thì mỗi công thức chỉ còn là hai ba cụm thay vì một dãy chữ dài. Trong bài, mỗi cụm được đặt trong ngoặc. Bấm vào một cụm để xem nó làm gì trên khối đã giải.'));
+      const grid = h('div', 'cases');
+      L.blocks.forEach((b) => {
+        const parsed = parseAlg(model, '(' + b.alg + ')');
+        const btn = h('button', 'case case--block');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', 'false');
+        const body = h('span', 'case__body');
+        body.append(h('span', 'case__name', b.name), algEl(parsed), h('span', 'case__desc', b.desc));
+        btn.appendChild(body);
+        btn.addEventListener('click', () => playCase(btn, model.solved(), parsed, { title: 'Cụm nước: ' + b.name, text: b.desc }));
+        grid.appendChild(btn);
+      });
+      sec.appendChild(grid);
+      root.appendChild(sec);
+    }
+
     method.steps.forEach((step, si) => {
       const sec = h('section', 'step');
       const head = h('h2', 'step__title');
       head.append(badge(si + 1, step.color), step.title);
-      sec.append(head, h('p', 'step__intro', step.intro));
+      sec.append(head, introEl(step.intro));
       if (step.cases.length) {
         const grid = h('div', 'cases');
         step.cases.forEach((cs) => {
           const state = caseState(model, cs.alg, cs.mask || step.mask);
-          const moves = model.parse(cs.alg);
+          const parsed = parseAlg(model, cs.alg);
           const btn = h('button', 'case');
           btn.type = 'button';
           btn.setAttribute('aria-pressed', 'false');
           const fig = h('span', 'case__fig');
           fig.appendChild(figure(puzzle, step.fig, state));
           const body = h('span', 'case__body');
-          body.append(h('span', 'case__name', cs.name), h('span', 'case__alg', cs.alg), h('span', 'case__desc', cs.desc));
+          body.append(h('span', 'case__name', cs.name), algEl(parsed), h('span', 'case__desc', cs.desc));
           btn.append(fig, body);
-          btn.addEventListener('click', () => {
-            setActiveCase(btn);
-            learnView = { state, moves, caption: { title: `Bước ${si + 1}: ${cs.name}`, text: cs.desc } };
-            player.load(state, moves, learnView.caption);
-          });
+          btn.addEventListener('click', () => playCase(btn, state, parsed, { title: `Bước ${si + 1}: ${cs.name}`, text: cs.desc }));
           grid.appendChild(btn);
         });
         sec.appendChild(grid);
@@ -538,7 +639,7 @@
       $('tab-' + t).hidden = t !== tab;
     });
     if (tab === 'solve') showSolveStage();
-    else if (learnView) player.load(learnView.state, learnView.moves, learnView.caption);
+    else if (learnView) player.load(learnView.state, learnView.moves, learnView.caption, learnView.groups);
     else player.load(puzzle.model.solved(), [], freeCaption());
   }
 
