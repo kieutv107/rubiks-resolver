@@ -267,6 +267,13 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .topview { width: 84px; height: 84px; display: block; }
 .topview rect { fill: var(--c); stroke: var(--ink); stroke-width: 1.5; }
 .topview rect[data-c="6"] { fill: #dfe3e9; stroke: #aab1bc; }
+.topview__arrow line { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.topview__arrow polygon { fill: var(--ink); }
+.case__rel { font-size: 0.82rem; font-weight: 700; color: var(--ink-2); }
+.cases__group { grid-column: 1 / -1; margin-top: 8px; }
+.cases__group:first-child { margin-top: 0; }
+.cases__gname { margin: 0; font-size: 1.02rem; font-weight: 800; }
+.cases__cue { font-size: 0.9rem; color: var(--ink-2); max-width: 66ch; }
 
 .pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 24px; }
 .pad__row { display: flex; align-items: center; gap: 6px; }

@@ -5,7 +5,9 @@
  * alg: dấu ngoặc gom các nước thành cụm dễ nhớ, "(...)×2" là lặp cụm hai lần.
  * intro: một đoạn văn, hoặc danh sách [nhãn, nội dung] để chia thành từng dòng.
  * blocks: các cụm nước có tên, dùng lại trong nhiều công thức.
- * terms: bảng giải thích từ ngữ. */
+ * terms: bảng giải thích từ ngữ.
+ * groups + case.group: chia các trường hợp thành nhóm, mỗi nhóm có một câu gợi ý nhận dạng.
+ * arrows: vẽ mũi tên cho 'corner', 'edge' hoặc 'all' trên hình nhìn từ trên. */
 (function (root) {
   'use strict';
   const FACE_PAD = [
@@ -36,7 +38,7 @@
   const B_CHEN_P = { name: 'Bộ chèn phải', alg: "U R U' R'", desc: 'Đẩy mảnh ở tầng trên ra xa, mở chỗ trước-phải bằng R, kéo mảnh về rồi đóng lại bằng R\'. Dùng để đưa một cặp vào chỗ trước-phải.' };
   const B_CHEN_T = { name: 'Bộ chèn trước', alg: "U' F' U F", desc: 'Hình soi gương của bộ chèn phải, mở chỗ trước-phải bằng mặt trước thay vì mặt phải.' };
   const B_BUA = { name: 'Búa tạ', alg: "R' F R F'", desc: 'Bốn nước chỉ dùng mặt phải và mặt trước. Thường đứng ở cuối công thức, ngay sau bộ bốn phải.' };
-  const B_SUNE = { name: 'Sune', alg: "R U R' U R U2 R'", desc: 'Mặt phải lên xuống ba lần, xen giữa là U, U rồi U2. Vừa là một trường hợp làm vàng mặt trên, vừa là một cụm nằm trong công thức khác.' };
+  const B_SUNE = { group: 0, name: 'Sune', alg: "R U R' U R U2 R'", desc: 'Mặt phải lên xuống ba lần, xen giữa là U, U rồi U2. Vừa là một trường hợp làm vàng mặt trên, vừa là một cụm nằm trong công thức khác.' };
 
   const CORNER_CASES = [
     { name: 'Trắng hướng sang phải', alg: "R U R'", desc: 'Góc nằm trên chỗ trống, ô trắng ở mặt phải.' },
@@ -45,6 +47,11 @@
     { name: 'Góc đúng chỗ nhưng bị xoắn', alg: "(R U R' U')×2", desc: 'Góc đã ở tầng dưới nhưng ô trắng chưa quay xuống. Làm bộ bốn phải hai lần; nếu vẫn chưa được thì làm thêm hai lần nữa.' },
   ];
   const EJECT_CORNER = 'Không còn góc trắng nào ở tầng trên nghĩa là có góc đang nằm sai chỗ ở tầng dưới. Cầm khối để góc đó ở trước-phải, làm R U R\' để đẩy nó lên tầng trên, rồi làm như thường.';
+  const OLL_GROUPS = [
+    { name: 'Một góc vàng ở trên', cue: 'Đặt góc vàng như trong hình, rồi nhìn ô vàng của góc trước-phải: hướng về phía bạn hay hướng sang phải.' },
+    { name: 'Không có góc vàng nào ở trên', cue: 'Bốn ô vàng đều nằm ở mặt bên. Chúng chia thành hai cặp nhìn về hai phía đối nhau, hay một cặp và hai ô lẻ?' },
+    { name: 'Hai góc vàng ở trên', cue: 'Hai góc vàng nằm cùng một bên hay chéo nhau? Sau đó nhìn hai ô vàng còn lại hướng về đâu.' },
+  ];
   const TOP_NOTE = 'Hình vẽ nhìn từ trên xuống; các dải mỏng quanh hình là ô ở mặt bên. Chỉ cần quan tâm màu vàng.';
 
   const LESSONS = {
@@ -65,7 +72,7 @@
           cases: CORNER_CASES,
         },
         {
-          color: 0, title: 'Làm vàng mặt trên', mask: 'topSides', fig: 'top',
+          color: 0, title: 'Làm vàng mặt trên', mask: 'topSides', fig: 'top', groups: OLL_GROUPS,
           intro: [
             ['Mục tiêu', 'Cả bốn ô của mặt trên thành màu vàng. Các góc chưa cần đúng chỗ.'],
             ['Tìm', 'Giữ mặt trắng ở dưới và đếm số ô vàng ở mặt trên: một, không hoặc hai.'],
@@ -73,17 +80,17 @@
             ['Xong khi', 'Mặt trên toàn vàng. Nếu đã vàng sẵn thì bỏ qua bước này.'],
           ],
           cases: [
-            { name: 'Sune', alg: "(R U R') U (R U2 R')", desc: 'Một ô vàng ở góc trước-trái. Ô vàng của góc trước-phải hướng về phía bạn.' },
-            { name: 'Sune ngược', alg: "(R U2 R') U' (R U' R')", desc: 'Một ô vàng ở góc sau-phải. Ô vàng của góc trước-phải hướng sang phải. Đây là Sune làm ngược từ cuối lên đầu.' },
-            { name: 'Chữ H', alg: 'R2 U2 R U2 R2', desc: 'Không có ô vàng nào ở trên. Hai ô vàng hướng ra trước, hai ô hướng ra sau.' },
-            { name: 'Chữ Pi', alg: "R U2 (R2 U' R2 U') R2 U2 R", desc: 'Không có ô vàng nào ở trên. Hai ô vàng cùng hướng sang trái, hai ô kia hướng ra trước và ra sau.' },
-            { name: 'Chữ U', alg: "F (R U R' U') F'", desc: 'Hai ô vàng nằm bên phải. Hai ô vàng còn lại cùng hướng sang trái. Công thức là F, bộ bốn phải, rồi F\'.' },
-            { name: 'Chữ T', alg: "(R U R' U') (R' F R F')", desc: 'Hai ô vàng nằm bên phải. Hai ô vàng còn lại hướng ra trước và ra sau. Công thức là bộ bốn phải rồi búa tạ.' },
-            { name: 'Đường chéo', alg: "F (R U' R' U') (R U R') F'", desc: 'Hai ô vàng nằm chéo nhau: sau-trái và trước-phải. Ô vàng của góc trước-trái hướng về phía bạn.' },
+            { group: 0, name: 'Sune', alg: "(R U R') U (R U2 R')", desc: 'Một ô vàng ở góc trước-trái. Ô vàng của góc trước-phải hướng về phía bạn.' },
+            { group: 0, name: 'Sune ngược', alg: "(R U2 R') U' (R U' R')", desc: 'Một ô vàng ở góc sau-phải. Ô vàng của góc trước-phải hướng sang phải.' },
+            { group: 1, name: 'Chữ H', alg: 'R2 U2 R U2 R2', desc: 'Không có ô vàng nào ở trên. Hai ô vàng hướng ra trước, hai ô hướng ra sau.' },
+            { group: 1, name: 'Chữ Pi', alg: "R U2 (R2 U' R2 U') R2 U2 R", desc: 'Không có ô vàng nào ở trên. Hai ô vàng cùng hướng sang trái, hai ô kia hướng ra trước và ra sau.' },
+            { group: 2, name: 'Chữ U', alg: "F (R U R' U') F'", desc: 'Hai ô vàng nằm bên phải. Hai ô vàng còn lại cùng hướng sang trái. Công thức là F, bộ bốn phải, rồi F\'.' },
+            { group: 2, name: 'Chữ T', alg: "(R U R' U') (R' F R F')", desc: 'Hai ô vàng nằm bên phải. Hai ô vàng còn lại hướng ra trước và ra sau. Công thức là bộ bốn phải rồi búa tạ.' },
+            { group: 2, name: 'Đường chéo', alg: "F (R U' R' U') (R U R') F'", desc: 'Hai ô vàng nằm chéo nhau: sau-trái và trước-phải. Ô vàng của góc trước-trái hướng về phía bạn.' },
           ],
         },
         {
-          color: 5, title: 'Đưa các góc tầng trên về đúng chỗ', fig: 'top',
+          color: 5, title: 'Đưa các góc tầng trên về đúng chỗ', fig: 'top', arrows: 'all',
           intro: [
             ['Mục tiêu', 'Bốn góc tầng trên về đúng chỗ. Xong bước này là khối được giải.'],
             ['Tìm', 'Nhìn bốn mặt bên của tầng trên và tìm đèn pha: hai ô cùng màu trên cùng một mặt.'],
@@ -141,7 +148,7 @@
           ],
           cases: [
             { name: 'Đưa cạnh sang phải', alg: "(U R U' R') (U' F' U F)", desc: 'Màu ở mặt trên của cạnh trùng với tâm mặt phải. Công thức là bộ chèn phải rồi bộ chèn trước.' },
-            { name: 'Đưa cạnh sang trái', alg: "(U' L' U L) (U F U' F')", desc: 'Màu ở mặt trên của cạnh trùng với tâm mặt trái. Đây là hình soi gương của công thức sang phải.' },
+            { name: 'Đưa cạnh sang trái', alg: "(U' L' U L) (U F U' F')", desc: 'Màu ở mặt trên của cạnh trùng với tâm mặt trái.' },
           ],
         },
         {
@@ -159,7 +166,7 @@
           ],
         },
         {
-          color: 0, title: 'Khớp màu bốn cạnh vàng', mask: 'topEdges', fig: 'top',
+          color: 0, title: 'Khớp màu bốn cạnh vàng', mask: 'topEdges', fig: 'top', arrows: 'edge',
           intro: [
             ['Mục tiêu', 'Màu bên của bốn cạnh vàng trùng với tâm của mặt bên.'],
             ['Tìm', 'Xoay tầng trên (U) và đếm số cạnh có màu bên trùng với tâm. Luôn xoay được để có ít nhất hai cạnh trùng.'],
@@ -171,7 +178,7 @@
           ],
         },
         {
-          color: 5, title: 'Đưa bốn góc vàng về đúng chỗ', fig: 'top',
+          color: 5, title: 'Đưa bốn góc vàng về đúng chỗ', fig: 'top', arrows: 'corner',
           intro: [
             ['Mục tiêu', 'Mỗi góc của tầng trên nằm đúng chỗ, dù có thể còn bị xoay.'],
             ['Tìm', 'Một góc đúng chỗ: ba màu của nó trùng với ba tâm quanh nó.'],
@@ -267,8 +274,8 @@
             { name: 'Tâm vàng ở mặt bên', mask: 'skYellow', alg: "U' R' U R L' B' U B", desc: 'Xoay cả khối để tâm vàng quay về phía bạn. Sau công thức tâm vàng lên trên; các tâm bên có thể đổi chỗ.' },
             { name: 'Ba tâm đổi vòng, chiều 1', alg: "R U R' U' L B R' B'", desc: 'Tâm bên trái đã đúng. Tâm mặt trước đang mang màu của mặt phải.' },
             { name: 'Ba tâm đổi vòng, chiều 2', alg: "U' R U B' U' B L R'", desc: 'Tâm bên trái đã đúng. Tâm mặt trước đang mang màu của mặt sau.' },
-            { name: 'Đổi hai cặp kề nhau', alg: "R L R L B R' B' L' R", desc: 'Tâm trước đổi với tâm phải, tâm sau đổi với tâm trái.' },
-            { name: 'Đổi hai cặp đối nhau', alg: "R L' B R' U' B U' B", desc: 'Tâm trước đổi với tâm sau, tâm phải đổi với tâm trái.' },
+            { group: 1, name: 'Đổi hai cặp kề nhau', alg: "R L R L B R' B' L' R", desc: 'Tâm trước đổi với tâm phải, tâm sau đổi với tâm trái.' },
+            { group: 1, name: 'Đổi hai cặp đối nhau', alg: "R L' B R' U' B U' B", desc: 'Tâm trước đổi với tâm sau, tâm phải đổi với tâm trái.' },
           ],
         },
       ],
@@ -293,7 +300,7 @@
           cases: CORNER_CASES.slice(0, 3),
         },
         {
-          color: 0, title: 'Làm vàng mặt trên', mask: 'topSides', fig: 'top',
+          color: 0, title: 'Làm vàng mặt trên', mask: 'topSides', fig: 'top', groups: OLL_GROUPS,
           intro: [
             ['Mục tiêu', 'Mặt trên cùng một màu.'],
             ['Đặt', 'Giống bước 2 của cách cho người mới: xoay tầng trên (U) cho khớp một trong bảy hình rồi làm công thức.'],
@@ -342,6 +349,12 @@
         },
         {
           color: 2, title: 'Hai tầng đầu (F2L)', mask: 'twoLayers', fig: 'mini',
+          groups: [
+            { name: 'Cặp đã ghép', cue: 'Góc và cạnh dính nhau, hai màu bên khớp nhau. Chỉ cần một bộ chèn.' },
+            { name: 'Tách rời', cue: 'Góc ở trên chỗ trống, cạnh ở xa góc và không chạm vào nó. Ba nước là xong.' },
+            { name: 'Trắng hướng lên', cue: 'Ô trắng của góc quay lên trên. Nhìn xem cạnh đang ở đâu.' },
+            { name: 'Góc đã vào chỗ', cue: 'Chỉ còn cạnh ở tầng trên. Hai bộ chèn nối nhau.' },
+          ],
           intro: [
             ['Mục tiêu', 'Đưa góc trắng và cạnh tầng giữa vào chỗ cùng lúc, theo từng cặp. Xong bốn cặp là xong hai tầng dưới.'],
             ['Tìm', 'Một góc trắng và cạnh có chung hai màu bên với nó. Hai mảnh đó là một cặp.'],
@@ -352,15 +365,15 @@
             ['Xong khi', 'Hai tầng dưới của cả bốn mặt bên đều liền màu.'],
           ],
           cases: [
-            { name: 'Cặp đã ghép, nằm bên phải', alg: "(U R U' R')", desc: 'Góc và cạnh dính nhau thành một khối ở bên phải tầng trên, ô trắng của góc hướng về phía bạn. Công thức chính là bộ chèn phải.' },
-            { name: 'Cặp đã ghép, nằm phía trước', alg: "(U' F' U F)", desc: 'Góc và cạnh dính nhau thành một khối ở phía trước tầng trên, ô trắng của góc hướng sang phải. Công thức chính là bộ chèn trước.' },
-            { name: 'Tách rời, trắng hướng sang phải', alg: "R U R'", desc: 'Góc ở trên chỗ trống, ô trắng hướng sang phải. Cạnh ở phía sau tầng trên, ô ở mặt trên của nó trùng màu với tâm mặt trước.' },
-            { name: 'Tách rời, trắng hướng về phía bạn', alg: "F' U' F", desc: 'Góc ở trên chỗ trống, ô trắng hướng về phía bạn. Cạnh ở bên trái tầng trên, ô ở mặt trên của nó trùng màu với tâm mặt phải.' },
-            { name: 'Trắng hướng lên, cạnh bên phải', alg: "(R U2 R') U' (R U R')", desc: 'Góc ở trên chỗ trống, ô trắng hướng lên trên. Cạnh nằm sát góc ở bên phải, ô ở mặt bên trùng màu với tâm mặt phải.' },
-            { name: 'Trắng hướng lên, cạnh phía trước', alg: "(F' U2 F) U (F' U' F)", desc: 'Góc ở trên chỗ trống, ô trắng hướng lên trên. Cạnh nằm sát góc ở phía trước, ô ở mặt bên trùng màu với tâm mặt trước.' },
-            { name: 'Trắng hướng lên, cạnh đã vào chỗ', alg: "(R U R' U')×2 (R U R')", desc: 'Cạnh đã nằm đúng ở tầng giữa, góc ở ngay phía trên với ô trắng hướng lên. Làm bộ bốn phải ba lần, bỏ nước U\' cuối.' },
-            { name: 'Góc đã vào chỗ, cạnh phía trước', alg: "(U R U' R') (U' F' U F)", desc: 'Góc trắng đã đúng. Cạnh ở phía trước tầng trên, ô ở mặt bên trùng màu với tâm mặt trước. Công thức là bộ chèn phải rồi bộ chèn trước, giống công thức tầng giữa của cách cho người mới.' },
-            { name: 'Góc đã vào chỗ, cạnh bên phải', alg: "(U' F' U F) (U R U' R')", desc: 'Góc trắng đã đúng. Cạnh ở bên phải tầng trên, ô ở mặt bên trùng màu với tâm mặt phải. Vẫn hai bộ chèn đó, đổi thứ tự.' },
+            { group: 0, name: 'Cặp đã ghép, nằm bên phải', alg: "(U R U' R')", desc: 'Góc và cạnh dính nhau thành một khối ở bên phải tầng trên, ô trắng của góc hướng về phía bạn. Công thức chính là bộ chèn phải.' },
+            { group: 0, name: 'Cặp đã ghép, nằm phía trước', alg: "(U' F' U F)", desc: 'Góc và cạnh dính nhau thành một khối ở phía trước tầng trên, ô trắng của góc hướng sang phải. Công thức chính là bộ chèn trước.' },
+            { group: 1, name: 'Tách rời, trắng hướng sang phải', alg: "R U R'", desc: 'Góc ở trên chỗ trống, ô trắng hướng sang phải. Cạnh ở phía sau tầng trên, ô ở mặt trên của nó trùng màu với tâm mặt trước.' },
+            { group: 1, name: 'Tách rời, trắng hướng về phía bạn', alg: "F' U' F", desc: 'Góc ở trên chỗ trống, ô trắng hướng về phía bạn. Cạnh ở bên trái tầng trên, ô ở mặt trên của nó trùng màu với tâm mặt phải.' },
+            { group: 2, name: 'Trắng hướng lên, cạnh bên phải', alg: "(R U2 R') U' (R U R')", desc: 'Góc ở trên chỗ trống, ô trắng hướng lên trên. Cạnh nằm sát góc ở bên phải, ô ở mặt bên trùng màu với tâm mặt phải.' },
+            { group: 2, name: 'Trắng hướng lên, cạnh phía trước', alg: "(F' U2 F) U (F' U' F)", desc: 'Góc ở trên chỗ trống, ô trắng hướng lên trên. Cạnh nằm sát góc ở phía trước, ô ở mặt bên trùng màu với tâm mặt trước.' },
+            { group: 2, name: 'Trắng hướng lên, cạnh đã vào chỗ', alg: "(R U R' U')×2 (R U R')", desc: 'Cạnh đã nằm đúng ở tầng giữa, góc ở ngay phía trên với ô trắng hướng lên. Làm bộ bốn phải ba lần, bỏ nước U\' cuối.' },
+            { group: 3, name: 'Góc đã vào chỗ, cạnh phía trước', alg: "(U R U' R') (U' F' U F)", desc: 'Góc trắng đã đúng. Cạnh ở phía trước tầng trên, ô ở mặt bên trùng màu với tâm mặt trước. Công thức là bộ chèn phải rồi bộ chèn trước, giống công thức tầng giữa của cách cho người mới.' },
+            { group: 3, name: 'Góc đã vào chỗ, cạnh bên phải', alg: "(U' F' U F) (U R U' R')", desc: 'Góc trắng đã đúng. Cạnh ở bên phải tầng trên, ô ở mặt bên trùng màu với tâm mặt phải. Vẫn hai bộ chèn đó, đổi thứ tự.' },
           ],
         },
         {
@@ -373,7 +386,7 @@
           cases: LESSONS.p3.steps[3].cases,
         },
         {
-          color: 0, title: 'OLL lượt 2: làm vàng bốn góc', mask: 'topSides', fig: 'top',
+          color: 0, title: 'OLL lượt 2: làm vàng bốn góc', mask: 'topSides', fig: 'top', groups: OLL_GROUPS,
           intro: [
             ['Mục tiêu', 'Bốn góc quay ô vàng lên, để cả mặt trên vàng.'],
             ['Tìm', 'Đếm số góc có ô vàng ở mặt trên: một, không hoặc hai.'],
@@ -382,17 +395,17 @@
             ['Xong khi', 'Cả mặt trên vàng.'],
           ],
           cases: [
-            { name: 'Sune', alg: "(R U R') U (R U2 R')", desc: 'Một góc vàng ở trước-trái. Ô vàng của góc trước-phải hướng về phía bạn.' },
-            { name: 'Sune ngược', alg: "(R U2 R') U' (R U' R')", desc: 'Một góc vàng ở sau-phải. Ô vàng của góc trước-phải hướng sang phải. Đây là Sune làm ngược từ cuối lên đầu.' },
-            { name: 'Chữ H', alg: "(R U R' U) (R U' R' U) (R U2 R')", desc: 'Không có góc vàng nào ở trên. Hai ô vàng hướng sang trái, hai ô hướng sang phải.' },
-            { name: 'Chữ Pi', alg: "R U2 (R2 U' R2 U') R2 U2 R", desc: 'Không có góc vàng nào ở trên. Hai ô vàng cùng hướng sang trái, hai ô kia hướng ra trước và ra sau.' },
-            { name: 'Chữ U', alg: "R2 D (R' U2 R) D' (R' U2 R')", desc: 'Hai góc vàng nằm phía sau. Hai ô vàng còn lại cùng hướng về phía bạn.' },
-            { name: 'Chữ T', alg: "(L F R' F' L') (F R F')", desc: 'Hai góc vàng nằm bên phải. Hai ô vàng còn lại hướng ra trước và ra sau.' },
-            { name: 'Đường chéo', alg: "(F R' F') L (F R F') L'", desc: 'Hai góc vàng nằm chéo nhau: sau-trái và trước-phải. Ô vàng của góc trước-trái hướng về phía bạn, của góc sau-phải hướng sang phải.' },
+            { group: 0, name: 'Sune', alg: "(R U R') U (R U2 R')", desc: 'Một góc vàng ở trước-trái. Ô vàng của góc trước-phải hướng về phía bạn.' },
+            { group: 0, name: 'Sune ngược', alg: "(R U2 R') U' (R U' R')", desc: 'Một góc vàng ở sau-phải. Ô vàng của góc trước-phải hướng sang phải.' },
+            { group: 1, name: 'Chữ H', alg: "(R U R' U) (R U' R' U) (R U2 R')", desc: 'Không có góc vàng nào ở trên. Hai ô vàng hướng sang trái, hai ô hướng sang phải.' },
+            { group: 1, name: 'Chữ Pi', alg: "R U2 (R2 U' R2 U') R2 U2 R", desc: 'Không có góc vàng nào ở trên. Hai ô vàng cùng hướng sang trái, hai ô kia hướng ra trước và ra sau.' },
+            { group: 2, name: 'Chữ U', alg: "R2 D (R' U2 R) D' (R' U2 R')", desc: 'Hai góc vàng nằm phía sau. Hai ô vàng còn lại cùng hướng về phía bạn.' },
+            { group: 2, name: 'Chữ T', alg: "(L F R' F' L') (F R F')", desc: 'Hai góc vàng nằm bên phải. Hai ô vàng còn lại hướng ra trước và ra sau.' },
+            { group: 2, name: 'Đường chéo', alg: "(F R' F') L (F R F') L'", desc: 'Hai góc vàng nằm chéo nhau: sau-trái và trước-phải. Ô vàng của góc trước-trái hướng về phía bạn, của góc sau-phải hướng sang phải.' },
           ],
         },
         {
-          color: 5, title: 'PLL lượt 1: đưa bốn góc về đúng chỗ', mask: 'topCorners', fig: 'top',
+          color: 5, title: 'PLL lượt 1: đưa bốn góc về đúng chỗ', mask: 'topCorners', fig: 'top', arrows: 'corner',
           intro: [
             ['Mục tiêu', 'PLL đổi chỗ các mảnh tầng trên mà vẫn giữ mặt vàng. Lượt đầu đưa bốn góc về đúng chỗ.'],
             ['Tìm', 'Đèn pha: mặt bên có hai ô góc cùng màu. Đúng một mặt có đèn pha thì dùng công thức thứ nhất, không mặt nào có thì dùng công thức thứ hai.'],
@@ -405,7 +418,11 @@
           ],
         },
         {
-          color: 5, title: 'PLL lượt 2: đưa bốn cạnh về đúng chỗ', fig: 'top',
+          color: 5, title: 'PLL lượt 2: đưa bốn cạnh về đúng chỗ', fig: 'top', arrows: 'edge',
+          groups: [
+            { name: 'Một mặt bên đã liền màu', cue: 'Đặt mặt liền màu ra phía sau. Mũi tên trong hình cho biết ba cạnh còn lại xoay theo chiều nào.' },
+            { name: 'Không mặt nào liền màu', cue: 'Mỗi cạnh đổi chỗ với cạnh đối diện, hay với cạnh ngay bên cạnh?' },
+          ],
           intro: [
             ['Mục tiêu', 'Bốn cạnh về đúng chỗ. Xong lượt này là khối được giải.'],
             ['Đặt', 'Xoay tầng trên (U) cho bốn góc khớp màu với tầng dưới, rồi nhìn bốn cạnh.'],
@@ -413,10 +430,10 @@
             ['Xong khi', 'Cả bốn mặt bên liền màu. Nếu đã như vậy từ đầu thì khối đã giải xong.'],
           ],
           cases: [
-            { name: 'Ba cạnh xoay ngược chiều kim đồng hồ', alg: "(R U' R U) (R U R U') (R' U' R2)", desc: 'Mặt sau đã liền màu. Cạnh phía trước mang màu của mặt phải.' },
-            { name: 'Ba cạnh xoay theo chiều kim đồng hồ', alg: "(R2 U R U) (R' U' R' U') (R' U R')", desc: 'Mặt sau đã liền màu. Cạnh phía trước mang màu của mặt trái.' },
-            { name: 'Đổi hai cặp đối nhau', alg: '(R2 U2 R U2 R2) U2 (R2 U2 R U2 R2)', desc: 'Cạnh trước đổi với cạnh sau, cạnh trái đổi với cạnh phải: mỗi cạnh mang màu của mặt đối diện. Một cụm năm nước làm hai lần, cách nhau một nước U2.' },
-            { name: 'Đổi hai cặp kề nhau', alg: "(R' U' R U') (R U R U') (R' U R U) (R2 U' R') U2", desc: 'Cạnh trước đổi với cạnh trái, cạnh sau đổi với cạnh phải: cạnh phía trước mang màu của mặt trái. Nếu nó mang màu của mặt phải, xoay cả khối để mặt phải thành mặt trước rồi làm công thức.' },
+            { group: 0, name: 'Ba cạnh xoay ngược chiều kim đồng hồ', alg: "(R U' R U) (R U R U') (R' U' R2)", desc: 'Mặt sau đã liền màu. Cạnh phía trước mang màu của mặt phải.' },
+            { group: 0, name: 'Ba cạnh xoay theo chiều kim đồng hồ', alg: "(R2 U R U) (R' U' R' U') (R' U R')", desc: 'Mặt sau đã liền màu. Cạnh phía trước mang màu của mặt trái.' },
+            { group: 1, name: 'Đổi hai cặp đối nhau', alg: '(R2 U2 R U2 R2) U2 (R2 U2 R U2 R2)', desc: 'Cạnh trước đổi với cạnh sau, cạnh trái đổi với cạnh phải: mỗi cạnh mang màu của mặt đối diện. Một cụm năm nước làm hai lần, cách nhau một nước U2.' },
+            { group: 1, name: 'Đổi hai cặp kề nhau', alg: "(R' U' R U') (R U R U') (R' U R U) (R2 U' R') U2", desc: 'Cạnh trước đổi với cạnh trái, cạnh sau đổi với cạnh phải: cạnh phía trước mang màu của mặt trái. Nếu nó mang màu của mặt phải, xoay cả khối để mặt phải thành mặt trước rồi làm công thức.' },
           ],
         },
       ],

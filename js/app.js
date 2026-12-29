@@ -249,7 +249,40 @@
 
   /* ---------- Hình minh hoạ ---------- */
   // Nhìn từ trên xuống: mặt trên N×N và một dải ô của bốn mặt bên.
-  function topView(model, state) {
+  /* Mũi tên cho hình nhìn từ trên: mảnh nào của tầng trên đi tới đâu khi làm công thức.
+   * kind: 'corner', 'edge' hoặc 'all'. Thử cả bốn cách xoay U sau công thức và lấy cách
+   * ít mảnh di chuyển nhất, vì nhiều công thức kết thúc lệch một nước U. Khi đếm, chỉ
+   * tính loại mảnh `count` (mặc định mọi mảnh của tầng trên).
+   * Trả về các cặp [ô đi, ô đến, hai chiều] tính theo chỉ số ô trên mặt trên. */
+  function swapArrows(model, moves, kind, count) {
+    const per = model.N * model.N;
+    const is = (j, t) => (t === 'all' ? model.stickers[j].type !== 'center' : model.stickers[j].type === t);
+    let st = model.applyAlg(model.stickers.map((_, i) => i), moves), best = null;
+    for (let k = 0; k < 4; k++) {
+      const list = [];
+      let ok = true, moved = 0;
+      for (let j = 0; j < per && ok; j++) {
+        if (!is(j, 'all')) continue;
+        const src = model.find(model.stickers[st[j]].pos, [0, 1, 0]);
+        if (src == null) ok = false;
+        else if (src !== j) {
+          if (is(j, count || 'all')) moved++;
+          if (is(j, kind)) list.push([src, j]);
+        }
+      }
+      if (ok && (!best || moved < best.moved)) { best = list; best.moved = moved; }
+      st = model.apply(st, { face: 0, turns: 1, lo: 0, hi: 0 });
+    }
+    const out = [];
+    (best || []).forEach(([a, b]) => {
+      const back = best.some(([c, d]) => c === b && d === a);
+      if (!back) out.push([a, b, false]);
+      else if (a < b) out.push([a, b, true]);
+    });
+    return out;
+  }
+
+  function topView(model, state, arrows) {
     const N = model.N, per = N * N;
     const pitch = 56 / N, cell = pitch - 2, t = 8, m = t + 3, W = 2 * m + 54;
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${W}`, class: 'topview', 'aria-hidden': 'true' });
@@ -265,6 +298,20 @@
       rect(0, m + k * pitch, t, cell, 4 * per + k, 2);                  // trái
       rect(m + 54 + 3, m + k * pitch, t, cell, per + (N - 1 - k), 2);   // phải
     }
+    (arrows || []).forEach(([a, b, both]) => {
+      const pt = (i) => [m + (i % N) * pitch + cell / 2, m + Math.floor(i / N) * pitch + cell / 2];
+      const [ax, ay] = pt(a), [bx, by] = pt(b);
+      const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+      const pad = 4.5, hd = 6, hw = 3.4;
+      const x1 = ax + ux * (pad + (both ? hd : 0)), y1 = ay + uy * (pad + (both ? hd : 0));
+      const x2 = bx - ux * (pad + hd), y2 = by - uy * (pad + hd);
+      const head = (tx, ty, sx, sy) => `${tx},${ty} ${tx - sx * hd - sy * hw},${ty - sy * hd + sx * hw} ${tx - sx * hd + sy * hw},${ty - sy * hd - sx * hw}`;
+      const g = svgEl('g', { class: 'topview__arrow' });
+      g.appendChild(svgEl('line', { x1, y1, x2, y2 }));
+      g.appendChild(svgEl('polygon', { points: head(bx - ux * pad, by - uy * pad, ux, uy) }));
+      if (both) g.appendChild(svgEl('polygon', { points: head(ax + ux * pad, ay + uy * pad, -ux, -uy) }));
+      svg.appendChild(g);
+    });
     return svg;
   }
 
@@ -311,9 +358,9 @@
     }
     return { root, cells };
   }
-  function figure(puzzle, kind, state) {
+  function figure(puzzle, kind, state, arrows) {
     const model = puzzle.model;
-    if (kind === 'top' && model.kind === 'nxn') return topView(model, state);
+    if (kind === 'top' && model.kind === 'nxn') return topView(model, state, arrows);
     if (kind === 'net') {
       const net = buildNet(puzzle, { interactive: false });
       net.cells.forEach((el, i) => { el.dataset.c = state[i]; });
@@ -383,6 +430,15 @@
         ul.appendChild(li);
       });
       return ul;
+    };
+    // Hai công thức ngược nhau hoặc soi gương của nhau trong cùng một bước.
+    const flip = (moves, swap) => model.algToString(moves.map((mv) => ({ ...mv, face: swap[mv.face], turns: 4 - mv.turns })));
+    const relation = (a, b) => {
+      if (model.kind !== 'nxn') return null;
+      const target = model.algToString(b);
+      if (model.algToString(model.invertAlg(a)) === target) return 'Làm ngược lại thành';
+      if (flip(a, [0, 4, 2, 3, 1, 5]) === target || flip(a, [0, 2, 1, 3, 5, 4]) === target) return 'Soi gương của';
+      return null;
     };
     const playCase = (btn, state, parsed, caption) => {
       setActiveCase(btn);
@@ -476,16 +532,29 @@
       sec.append(head, introEl(step.intro));
       if (step.cases.length) {
         const grid = h('div', 'cases');
-        step.cases.forEach((cs) => {
+        const all = step.cases.map((cs) => parseAlg(model, cs.alg));
+        let lastGroup = null;
+        step.cases.forEach((cs, ci) => {
           const state = caseState(model, cs.alg, cs.mask || step.mask);
-          const parsed = parseAlg(model, cs.alg);
+          const parsed = all[ci];
+          if (step.groups && cs.group !== lastGroup) {
+            lastGroup = cs.group;
+            const gh = h('div', 'cases__group');
+            gh.append(h('h3', 'cases__gname', step.groups[cs.group].name), h('p', 'cases__cue', step.groups[cs.group].cue));
+            grid.appendChild(gh);
+          }
           const btn = h('button', 'case');
           btn.type = 'button';
           btn.setAttribute('aria-pressed', 'false');
           const fig = h('span', 'case__fig');
-          fig.appendChild(figure(puzzle, step.fig, state));
+          const arrows = step.arrows && step.fig === 'top' && model.kind === 'nxn' ? swapArrows(model, parsed.moves, step.arrows, step.mask ? step.arrows : 'all') : null;
+          fig.appendChild(figure(puzzle, step.fig, state, arrows));
           const body = h('span', 'case__body');
           body.append(h('span', 'case__name', cs.name), algEl(parsed), h('span', 'case__desc', cs.desc));
+          step.cases.forEach((other, oi) => {
+            const rel = oi !== ci && relation(parsed.moves, all[oi].moves);
+            if (rel) body.appendChild(h('span', 'case__rel', `${rel}: ${other.name}`));
+          });
           btn.append(fig, body);
           btn.addEventListener('click', () => playCase(btn, state, parsed, { title: `Bước ${si + 1}: ${cs.name}`, text: cs.desc }));
           grid.appendChild(btn);
