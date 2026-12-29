@@ -28,6 +28,7 @@
     sk: { id: 'sk', name: 'Skewb', model: window.Skewb.model, solve: (c) => window.Skewb.solve(c), scramble: 12, optimal: true },
   };
   const HASH = { p2: '2x2', p3: '3x3', p4: '4x4', sk: 'skewb' };
+  const TABS = ['learn', 'solve', 'drill'];
 
   // Bộ lọc tô xám: nhận thông tin một ô ở trạng thái đã giải, trả về true nếu cần tô xám.
   const MASKS = {
@@ -379,6 +380,9 @@
   let activeCase = null;
   const nets = {};           // màu đã nhập của từng loại khối
   const methodIdx = {};      // phương pháp đang xem của từng loại khối
+  const statusEls = [];      // nhãn tiến độ trên các thẻ trường hợp: [khoá, phần tử]
+  const drillOff = {};       // các bước bị bỏ chọn khi luyện tập
+  let drill = null;          // trường hợp đang luyện
   let solution = null;
   let paint = 0;
   let netCells = [];
@@ -401,10 +405,38 @@
   }
 
   /* ---------- Bài học ---------- */
+  function currentMethod() {
+    const L = window.LESSONS[puzzle.id];
+    const methods = L.methods || [{ lead: L.lead, steps: L.steps }];
+    const mi = methodIdx[puzzle.id] || 0;
+    return { methods, mi, method: methods[mi] };
+  }
+  function methodSwitch(methods, method) {
+    const sw = h('div', 'methods');
+    sw.setAttribute('role', 'group');
+    sw.setAttribute('aria-label', 'Phương pháp');
+    methods.forEach((mt, k) => {
+      const b = h('button', 'methods__btn', mt.name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(mt === method));
+      b.addEventListener('click', () => {
+        if (mt === method) return;
+        methodIdx[puzzle.id] = k;
+        learnView = null;
+        drill = null;
+        buildLessons();
+        buildDrill();
+        showTab();
+      });
+      sw.appendChild(b);
+    });
+    return sw;
+  }
+
   function buildLessons() {
     const L = window.LESSONS[puzzle.id], model = puzzle.model;
-    const methods = L.methods || [{ lead: L.lead, steps: L.steps }];
-    const method = methods[methodIdx[puzzle.id] || 0];
+    const { methods, method } = currentMethod();
+    statusEls.length = 0;
     $('learn-lead').textContent = method.lead;
     const root = $('lessons');
     root.replaceChildren();
@@ -448,25 +480,7 @@
     };
     document.querySelectorAll('#tab-learn .methods').forEach((el) => el.remove());
 
-    if (methods.length > 1) {
-      const sw = h('div', 'methods');
-      sw.setAttribute('role', 'group');
-      sw.setAttribute('aria-label', 'Phương pháp');
-      methods.forEach((mt, k) => {
-        const b = h('button', 'methods__btn', mt.name);
-        b.type = 'button';
-        b.setAttribute('aria-pressed', String(mt === method));
-        b.addEventListener('click', () => {
-          if (mt === method) return;
-          methodIdx[puzzle.id] = k;
-          learnView = null;
-          buildLessons();
-          showTab();
-        });
-        sw.appendChild(b);
-      });
-      $('learn-lead').before(sw);
-    }
+    if (methods.length > 1) $('learn-lead').before(methodSwitch(methods, method));
 
     const sec0 = h('section', 'step');
     const head0 = h('h2', 'step__title');
@@ -555,6 +569,9 @@
             const rel = oi !== ci && relation(parsed.moves, all[oi].moves);
             if (rel) body.appendChild(h('span', 'case__rel', `${rel}: ${other.name}`));
           });
+          const status = h('span', 'case__status');
+          body.appendChild(status);
+          statusEls.push([caseKey(parsed), status]);
           btn.append(fig, body);
           btn.addEventListener('click', () => playCase(btn, state, parsed, { title: `Bước ${si + 1}: ${cs.name}`, text: cs.desc }));
           grid.appendChild(btn);
@@ -563,6 +580,204 @@
       }
       root.appendChild(sec);
     });
+    refreshStatuses();
+  }
+
+  /* ---------- Luyện tập ----------
+   * Tiến độ lưu trong trình duyệt, theo từng công thức: { box, due }.
+   * box 0..4: trả lời đúng thì lên một hộp và lần ôn kế tiếp thưa dần; sai thì về hộp 0. */
+  const STORE = 'rubik-progress-v1';
+  const DAY = 864e5;
+  const GAPS = [0, DAY, 3 * DAY, 7 * DAY, 14 * DAY];
+  const STATUS_TEXT = { learning: 'Đang học', known: 'Đã thuộc' };
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { progress = {}; }
+  const saveProgress = () => {
+    try { localStorage.setItem(STORE, JSON.stringify(progress)); } catch (e) { /* trình duyệt chặn lưu trữ */ }
+  };
+  function caseKey(parsed) { return puzzle.id + '|' + puzzle.model.algToString(parsed.moves); }
+  const statusOf = (key) => (!progress[key] ? 'new' : progress[key].box >= 3 ? 'known' : 'learning');
+  function refreshStatuses() {
+    statusEls.forEach(([key, el]) => {
+      const st = statusOf(key);
+      el.textContent = STATUS_TEXT[st] || '';
+      el.dataset.s = st;
+      el.hidden = st === 'new';
+    });
+  }
+
+  function drillPool() {
+    const { method, mi } = currentMethod();
+    const seen = new Set(), pool = [];
+    method.steps.forEach((step, si) => {
+      if (drillOff[`${puzzle.id}|${mi}|${si}`]) return;
+      step.cases.forEach((cs) => {
+        const parsed = parseAlg(puzzle.model, cs.alg), key = caseKey(parsed);
+        if (seen.has(key)) return;
+        seen.add(key);
+        pool.push({ key, cs, step, si, parsed });
+      });
+    });
+    return pool;
+  }
+
+  // Chọn trường hợp kế tiếp: ưu tiên phần đến hạn, nhất là trường hợp vừa trả lời sai.
+  function nextDrill(pool, lastKey) {
+    const now = Date.now();
+    const cands = pool.length > 1 ? pool.filter((c) => c.key !== lastKey) : pool;
+    const due = cands.filter((c) => !progress[c.key] || progress[c.key].due <= now);
+    const from = due.length ? due : cands;
+    const weight = (c) => (!progress[c.key] ? 2 : progress[c.key].box === 0 ? 4 : 1);
+    let r = Math.random() * from.reduce((sum, c) => sum + weight(c), 0);
+    const item = from.find((c) => (r -= weight(c)) < 0) || from[from.length - 1];
+
+    // Đổi hướng cầm khối và xoay lệch tầng trên, để không thuộc vẹt một bức hình.
+    const model = puzzle.model, nxn = model.kind === 'nxn';
+    const rnd = () => Math.floor(Math.random() * 4);
+    let state = model.solved();
+    const mask = item.cs.mask || item.step.mask;
+    if (mask) model.stickers.forEach((st, i) => { if (MASKS[mask](st, model.M)) state[i] = GRAY; });
+    const y = nxn ? rnd() : 0;
+    if (y) state = model.apply(state, { face: 0, turns: y, lo: 0, hi: model.N - 1 });
+    state = model.applyAlg(state, model.invertAlg(item.parsed.moves));
+    const k = nxn && item.step.fig === 'top' ? rnd() : 0;
+    const pre = k ? [{ face: 0, turns: 4 - k, lo: 0, hi: 0 }] : [];
+    if (k) state = model.apply(state, { face: 0, turns: k, lo: 0, hi: 0 });
+
+    const labels = groupLabels(model, item.parsed, blockNames(puzzle));
+    drill = {
+      item, state, extra: !due.length, revealed: false, hints: 0,
+      moves: pre.concat(item.parsed.moves),
+      groups: { group: pre.map(() => -1).concat(item.parsed.group), label: pre.map(() => null).concat(labels) },
+      parts: pre.map((m) => ({ text: model.str(m), pre: true })).concat(item.parsed.parts),
+    };
+  }
+
+  function gradeDrill(ok) {
+    const key = drill.item.key, rec = progress[key] || { box: 0, due: 0 }, now = Date.now();
+    // Luyện thêm trước hạn mà đúng thì giữ nguyên lịch; chỉ lần ôn đúng hạn mới được lên hộp.
+    if (!ok || rec.due <= now) {
+      rec.box = ok ? Math.min(rec.box + 1, GAPS.length - 1) : 0;
+      rec.due = now + GAPS[rec.box];
+    }
+    progress[key] = rec;
+    saveProgress();
+    nextDrill(drillPool(), key);
+    buildDrill();
+    showDrillStage();
+  }
+
+  function showDrillStage() {
+    if (!drill) {
+      player.load(puzzle.model.solved(), [], { title: 'Luyện tập', text: 'Chọn ít nhất một bước có trường hợp để luyện.' });
+    } else if (drill.revealed) {
+      player.load(drill.state, drill.moves, { title: drill.item.cs.name, text: drill.item.cs.desc }, drill.groups);
+    } else {
+      player.load(drill.state, [], { title: 'Luyện tập', text: 'Nhớ lại công thức và làm trên khối của bạn rồi mới mở đáp án. Kéo khối để xem các mặt khuất.' });
+    }
+  }
+
+  function buildDrill() {
+    const box = $('drill'), model = puzzle.model;
+    const { methods, method, mi } = currentMethod();
+    box.replaceChildren();
+    if (methods.length > 1) box.appendChild(methodSwitch(methods, method));
+    const btn = (cls, text, fn) => {
+      const b = h('button', cls, text);
+      b.type = 'button';
+      b.addEventListener('click', fn);
+      return b;
+    };
+
+    const fs = h('fieldset', 'drill__steps');
+    fs.appendChild(h('legend', null, 'Luyện các bước'));
+    method.steps.forEach((step, si) => {
+      if (!step.cases.length) return;
+      const key = `${puzzle.id}|${mi}|${si}`;
+      const label = h('label', 'drill__step');
+      const input = h('input');
+      input.type = 'checkbox';
+      input.checked = !drillOff[key];
+      input.addEventListener('change', () => {
+        drillOff[key] = !input.checked;
+        drill = null;
+        buildDrill();
+        showDrillStage();
+      });
+      label.append(input, ` ${si + 1}. ${step.title}`);
+      fs.appendChild(label);
+    });
+    box.appendChild(fs);
+
+    const pool = drillPool();
+    if (!pool.length) {
+      drill = null;
+      box.appendChild(h('p', 'drill__sum', 'Chọn ít nhất một bước có trường hợp để luyện.'));
+      return;
+    }
+    if (!drill || !pool.some((c) => c.key === drill.item.key)) nextDrill(pool, null);
+
+    const now = Date.now(), n = { new: 0, learning: 0, known: 0 };
+    pool.forEach((c) => { n[statusOf(c.key)]++; });
+    const due = pool.filter((c) => !progress[c.key] || progress[c.key].due <= now).length;
+    box.appendChild(h('p', 'drill__sum', `${pool.length} trường hợp: ${n.new} chưa luyện, ${n.learning} đang học, ${n.known} đã thuộc. ${due} cần ôn bây giờ.`));
+
+    const { item } = drill;
+    const card = h('div', 'drill__card');
+    const fig = h('div', 'drill__fig');
+    fig.appendChild(figure(puzzle, item.step.fig, drill.state));
+    const body = h('div', 'drill__body');
+    const algLine = h('p', 'case__alg drill__alg');
+    const pre = drill.parts[0].pre ? 1 : 0;   // nước xoay U mở đầu đi kèm với gợi ý thứ nhất
+    drill.parts.forEach((p, k) => {
+      if (k) algLine.append(' ');
+      const shown = drill.revealed || (drill.hints > 0 && k < drill.hints + pre);
+      algLine.appendChild(h('span', (p.key ? 'alg__g' : 'alg__m') + (shown ? '' : ' alg--hidden'), shown ? p.text : '• • •'));
+    });
+    const actions = h('div', 'actions');
+    if (!drill.revealed) {
+      body.append(
+        h('h2', 'drill__q', 'Đây là trường hợp nào?'),
+        h('p', 'drill__note', `Bước ${item.si + 1}: ${item.step.title}. Nhớ lại tên và công thức, làm trên khối của bạn, rồi mở đáp án.`
+          + (drill.extra ? ' Hôm nay bạn đã ôn hết phần đến hạn; đây là luyện thêm.' : '')),
+        algLine,
+      );
+      const hint = btn('btn', 'Gợi ý một cụm', () => { drill.hints++; buildDrill(); });
+      hint.disabled = drill.hints + pre >= drill.parts.length;
+      actions.append(
+        btn('btn btn--primary btn--big', 'Hiện đáp án', () => {
+          drill.revealed = true;
+          buildDrill();
+          showDrillStage();
+          player.play();
+        }),
+        hint,
+        btn('btn btn--quiet', 'Bỏ qua', () => { nextDrill(drillPool(), item.key); buildDrill(); showDrillStage(); }),
+      );
+    } else {
+      body.append(h('h2', 'drill__q', item.cs.name), algLine, h('p', 'drill__note', item.cs.desc));
+      if (drill.parts[0].pre) body.appendChild(h('p', 'drill__note', 'Nước đầu tiên chỉ là xoay tầng trên (U) để khối giống hình trong bài học.'));
+      body.appendChild(h('p', 'drill__ask', 'Bạn có tự nhớ ra được không?'));
+      actions.append(
+        btn('btn btn--big', 'Chưa nhớ', () => gradeDrill(false)),
+        btn('btn btn--primary btn--big', 'Nhớ rồi', () => gradeDrill(true)),
+      );
+    }
+    body.appendChild(actions);
+    card.append(fig, body);
+    box.appendChild(card);
+
+    if (Object.keys(progress).some((k) => k.startsWith(puzzle.id + '|'))) {
+      box.appendChild(btn('btn btn--quiet drill__reset', `Xoá tiến độ luyện tập của khối ${puzzle.name}`, () => {
+        if (!window.confirm(`Xoá toàn bộ tiến độ luyện tập của khối ${puzzle.name}?`)) return;
+        Object.keys(progress).forEach((k) => { if (k.startsWith(puzzle.id + '|')) delete progress[k]; });
+        saveProgress();
+        drill = null;
+        buildDrill();
+        showDrillStage();
+        refreshStatuses();
+      }));
+    }
   }
 
   /* ---------- Nhập khối ---------- */
@@ -699,17 +914,19 @@
 
   /* ---------- Chuyển khối và chuyển tab ---------- */
   function syncHash() {
-    history.replaceState(null, '', '#' + HASH[puzzle.id] + (tab === 'solve' ? '-giai' : ''));
+    history.replaceState(null, '', '#' + HASH[puzzle.id] + (tab === 'solve' ? '-giai' : tab === 'drill' ? '-luyen' : ''));
   }
 
   function showTab() {
-    ['learn', 'solve'].forEach((t) => {
+    TABS.forEach((t) => {
       $('tabbtn-' + t).setAttribute('aria-selected', String(t === tab));
       $('tab-' + t).hidden = t !== tab;
     });
     if (tab === 'solve') showSolveStage();
+    else if (tab === 'drill') { buildDrill(); showDrillStage(); }
     else if (learnView) player.load(learnView.state, learnView.moves, learnView.caption, learnView.groups);
     else player.load(puzzle.model.solved(), [], freeCaption());
+    if (tab === 'learn') refreshStatuses();
   }
 
   function selectPuzzle(id) {
@@ -718,6 +935,7 @@
     document.title = `Giải Rubik ${puzzle.name}`;
     $('title-name').textContent = puzzle.name;
     learnView = null;
+    drill = null;
     player.setPuzzle(puzzle);
     buildLessons();
     buildSolve();
@@ -732,13 +950,13 @@
     b.addEventListener('click', () => { selectPuzzle(p.id); syncHash(); });
     nav.appendChild(b);
   });
-  ['learn', 'solve'].forEach((t) => $('tabbtn-' + t).addEventListener('click', () => { tab = t; showTab(); syncHash(); }));
+  TABS.forEach((t) => $('tabbtn-' + t).addEventListener('click', () => { tab = t; showTab(); syncHash(); }));
   buildPalette();
 
   const hash = location.hash.slice(1);
   function fromHash() {
     const hs = location.hash.slice(1);
-    tab = hs.endsWith('giai') ? 'solve' : 'learn';
+    tab = hs.endsWith('giai') ? 'solve' : hs.endsWith('luyen') ? 'drill' : 'learn';
     selectPuzzle(Object.keys(HASH).find((k) => hs.startsWith(HASH[k])) || 'p2');
   }
   fromHash();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Giải Rubik</title>
-  <meta name="description" content="Học cách tự giải Rubik 2×2, 3×3, 4×4 và Skewb qua từng trường hợp có hình minh hoạ, hoặc nhập màu khối của bạn để lấy lời giải ngắn nhất.">
+  <meta name="description" content="Học cách tự giải Rubik 2×2, 3×3, 4×4 và Skewb qua từng trường hợp có hình minh hoạ, luyện nhớ công thức, hoặc nhập màu khối của bạn để lấy lời giải ngắn nhất.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -16,6 +16,7 @@
     <div class="tabs tabs--puzzles" id="puzzles" role="group" aria-label="Loại khối"></div>
     <div class="tabs" role="tablist" aria-label="Chế độ">
       <button class="tabs__btn" role="tab" id="tabbtn-learn" aria-controls="tab-learn" aria-selected="true">Học cách giải</button>
+      <button class="tabs__btn" role="tab" id="tabbtn-drill" aria-controls="tab-drill" aria-selected="false">Luyện tập</button>
       <button class="tabs__btn" role="tab" id="tabbtn-solve" aria-controls="tab-solve" aria-selected="false">Nhập khối để giải</button>
     </div>
   </header>
@@ -43,6 +44,11 @@
       <section id="tab-learn" role="tabpanel" aria-labelledby="tabbtn-learn">
         <p class="lead" id="learn-lead"></p>
         <div id="lessons"></div>
+      </section>
+
+      <section id="tab-drill" role="tabpanel" aria-labelledby="tabbtn-drill" hidden>
+        <p class="lead">Xem hình, tự nhớ lại công thức và làm trên khối thật, rồi mới mở đáp án. Tự nhớ lại giúp thuộc lâu hơn nhiều so với xem đi xem lại. Trường hợp chưa nhớ sẽ quay lại ngay, trường hợp đã nhớ sẽ được hỏi lại thưa dần: sau 1, 3, 7 rồi 14 ngày. Tiến độ được lưu trên trình duyệt này.</p>
+        <div id="drill"></div>
       </section>
 
       <section id="tab-solve" role="tabpanel" aria-labelledby="tabbtn-solve" hidden>

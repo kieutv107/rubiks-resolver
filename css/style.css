@@ -279,6 +279,38 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .pad__row { display: flex; align-items: center; gap: 6px; }
 .pad__name { min-width: 64px; margin-right: 4px; font-weight: 700; white-space: nowrap; }
 
+/* ---------- Luyện tập ---------- */
+.case__status { justify-self: start; padding: 1px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; background: #fff1b8; }
+.case__status[data-s="known"] { background: #c9efd9; }
+.drill__steps { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.drill__steps legend { padding: 0; margin-bottom: 6px; font-weight: 800; }
+.drill__step { display: flex; align-items: center; gap: 6px; font-weight: 500; cursor: pointer; }
+.drill__step input { width: 18px; height: 18px; accent-color: var(--ink); }
+.drill__sum { color: var(--ink-2); margin-bottom: 16px; }
+.drill__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  max-width: 720px;
+  padding: 24px;
+  background: var(--panel);
+  border-radius: 20px;
+}
+.drill__fig { display: grid; place-items: center; min-width: 170px; }
+.drill__fig .topview { width: 160px; height: 160px; }
+.drill__fig .case__mini { --u: 44; }
+.drill__fig .net--fig { --cell: calc(44px / var(--n)); }
+.drill__fig .net--fig .net__svg { width: 50px; height: 50px; }
+.drill__body { display: grid; gap: 10px; }
+.drill__q { font-size: 1.3rem; font-weight: 800; line-height: 1.25; }
+.drill__note { color: var(--ink-2); font-size: 0.95rem; }
+.drill__alg { font-size: 1.1rem; line-height: 1.9; }
+.drill__ask { font-weight: 700; }
+.drill__card .actions { margin: 4px 0 0; }
+.alg--hidden { color: var(--ink-2); background: #eef1f5; padding: 1px 5px; border-radius: 6px; }
+.drill__reset { margin-top: 20px; }
+
 /* ---------- Nhập khối ---------- */
 .palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .swatch {
@@ -398,6 +430,8 @@ button.net__cell:hover { filter: brightness(0.92); }
   .btn { padding: 7px 11px; font-size: 0.9rem; }
   .step__title { font-size: 1.25rem; }
   .cases { grid-template-columns: minmax(0, 1fr); }
+  .drill__card { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 12px; }
+  .tabs__btn { padding: 8px 9px; font-size: 0.84rem; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
