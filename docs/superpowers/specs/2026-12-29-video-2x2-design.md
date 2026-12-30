@@ -35,7 +35,7 @@ học của trang web, và dẫn người xem về trang web khi họ muốn h�
 
 - Khung hình ngang 16:9.
 - Hoạt hình hoàn toàn, dựng bằng chương trình.
-- Giọng đọc là giọng máy.
+- Giọng đọc là giọng máy; sau khi nghe thử, chọn giọng "Hải Đăng" của VieNeu-TTS.
 
 ## Các cách đã cân nhắc
 
@@ -110,10 +110,14 @@ pha sai bên; quên nước U cuối.
 ## Sản xuất
 
 - **Khung hình:** 1920×1080, 30 khung hình mỗi giây.
-- **Giọng đọc:** giọng "Linh" có sẵn trên macOS (lệnh `say`), tạo ngay trên máy, không gửi
-  kịch bản ra ngoài. Mỗi câu một tệp âm thanh; độ dài từng tệp quyết định dòng thời gian. Ký
-  hiệu được viết lại theo cách đọc ("R phẩy", "U hai"). Giọng tách khỏi phần hình, nên đổi
-  sang giọng khác sau này chỉ cần tạo lại âm thanh rồi dựng lại.
+- **Giọng đọc:** giọng "Hải Đăng" (nam, miền Bắc) của VieNeu-TTS v3 Turbo, mô hình mã nguồn
+  mở (Apache 2.0) chạy ngay trên máy, không gửi kịch bản ra ngoài. Người dùng đã nghe thử sáu
+  giọng và chọn giọng này. Cài bằng `uv` vào môi trường riêng trong `video/`, Python 3.12, kèm
+  ràng buộc `numba>=0.60` (thiếu thì cài lỗi). Đo trên máy này: 16 giây lời đọc tạo trong
+  khoảng 3 giây. Mỗi câu một tệp âm thanh 48 kHz; độ dài từng tệp quyết định dòng thời gian.
+  Lời đọc viết nước xoay bằng chữ ("phải lên, trên sang trái"), ký hiệu chỉ hiện trên màn
+  hình. Giọng này đọc nhanh hơn giọng macOS khoảng một phần ba, nên chèn khoảng nghỉ giữa các
+  câu. Giọng tách khỏi phần hình, nên đổi giọng sau này chỉ cần tạo lại âm thanh rồi dựng lại.
 - **Kịch bản là dữ liệu:** danh sách cảnh, mỗi cảnh gồm các câu đọc và hành động (đặt trạng
   thái, chạy một chuỗi nước, tô xám, hiện mũi tên, hiện thẻ). Lấy tên cụm nước từ
   `js/lessons.js`.
@@ -146,8 +150,8 @@ pha sai bên; quên nước U cuối.
 
 ## Rủi ro đã biết
 
-- Giọng "Linh" nghe máy móc và có thể đọc sai vài từ; đây là điểm yếu nhất của bản đầu về độ
-  hấp dẫn.
+- Giọng máy có thể đọc sai dấu hoặc ngắt câu lạ ở vài câu; phải nghe lại toàn bộ lời đọc
+  trước khi ghép hình, câu nào sai thì viết lại hoặc tạo lại riêng câu đó.
 - Trình duyệt chạy ẩn có thể vẽ khối 3D khác trình duyệt thường; kiểm một khung hình sớm.
 - Thời gian chụp khoảng 18 nghìn khung hình chưa được đo.
 - Không có cảnh tay thật nên video không dạy cách cầm và xoay ngón tay.
