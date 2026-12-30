@@ -1,2 +1,7 @@
 .DS_Store
 .vercel
+video/node_modules
+video/out
+video/.cache
+video/tts/.venv
+.superpowers
