@@ -51,3 +51,22 @@ test('tên góc và phép xoay cả khối', () => {
   assert.ok(isSolved(model.apply(s, Y(1))));
   assert.notDeepEqual(model.apply(s, Y(1)), s);
 });
+test('góc mốc được đưa về trước-trái trước khi xếp góc trắng đầu tiên', () => {
+  const DFL_DOWN = corner('DFL')[0], bottom = ['DFR', 'DFL', 'DBR', 'DBL'].map((n) => corner(n)[0]);
+  let checked = 0;
+  for (const s0 of states.slice(0, 800)) {
+    if (!bottom.some((i) => s0[i] === 3)) continue;   // chưa có góc mốc: bộ bốn đầu tiên là để tạo góc mốc
+    let s = s0;
+    const segs = solveTaught(s0);
+    for (let i = 0; i < segs.length; i++) {
+      const g = segs[i];
+      if (g.step === 1 && g.kind === 'seq') {
+        // khi đẩy một góc kẹt sai chỗ lên, khối tạm quay đi nên không kiểm
+        if (!g.eject) { assert.equal(s[DFL_DOWN], 3, 'góc trước-trái phải là góc trắng đã xong'); checked++; }
+        break;
+      }
+      s = model.applyAlg(s, g.moves);
+    }
+  }
+  assert.ok(checked > 300);
+});

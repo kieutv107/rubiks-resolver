@@ -31,7 +31,7 @@ export function serve(root = REPO_ROOT) {
 // Mở trang cảnh quay. shot(desc) vẽ đúng bản mô tả rồi trả về ảnh PNG 1920×1080.
 // Khung hình là hàm thuần của bản mô tả, nên khi Chrome treo hoặc chết giữa chừng,
 // shot() mở lại trình duyệt và chụp lại đúng khung đó.
-export async function openScene() {
+export async function openScene({ font = 'Be Vietnam Pro' } = {}) {
   const site = await serve();
   const errors = [];
   let browser = null, page = null, restarts = 0;
@@ -49,6 +49,9 @@ export async function openScene() {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(`${site.url}/video/scene/index.html`, { waitUntil: 'load' });
     await page.evaluate(() => window.sceneReady);
+    // Không dựng bằng phông dự phòng: thiếu phông (mất mạng) thì dừng ngay.
+    const ok = await page.evaluate((f) => document.fonts.check(`800 40px "${f}"`) && [...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'), font);
+    if (!ok) throw new Error(`Không nạp được phông chữ "${font}" (cần mạng để tải từ Google Fonts).`);
   };
   const stop = async () => {
     const b = browser;
@@ -96,6 +99,9 @@ export async function encode({ timeline, describe, scene, audioPath, outPath, on
     '-f', 'image2pipe', '-framerate', String(timeline.fps), '-c:v', 'png', '-i', '-',
     '-i', audioPath,
     '-map', '0:v', '-map', '1:a',
+    // Gắn nhãn và chuyển màu theo BT.709, chuẩn mà trình phát mặc định dùng cho 1080p.
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(timeline.fps),
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', part,
   ], { stdio: ['pipe', 'ignore', 'pipe'] });
@@ -103,7 +109,9 @@ export async function encode({ timeline, describe, scene, audioPath, outPath, on
   ff.stderr.on('data', (b) => { log = (log + b).slice(-4000); });
   ff.stdin.on('error', () => {});
   const done = new Promise((resolve) => ff.on('close', (code) => { exited = true; resolve(code); }));
-  const stop = () => { try { ff.kill('SIGKILL'); } catch { /* đã thoát */ } };
+  // Chạy cả khi tiến trình bị ngắt: dừng ffmpeg và không để lại tệp dở.
+  const stop = () => { try { ff.kill('SIGKILL'); } catch { /* đã thoát */ } fs.rmSync(part, { force: true }); };
+  ff.on('error', () => { exited = true; });
   process.once('exit', stop);
   let ok = false;
   try {
@@ -118,6 +126,8 @@ export async function encode({ timeline, describe, scene, audioPath, outPath, on
     ff.stdin.end();
     const code = await done;
     if (code !== 0) throw new Error(`ffmpeg lỗi (mã ${code}): ${log.trim().split('\n').pop() || ''}`);
+    const pageErrors = scene.errors ? scene.errors() : [];
+    if (pageErrors.length) throw new Error(`Trang cảnh quay báo lỗi: ${pageErrors[0]}`);
     fs.renameSync(part, outPath);
     ok = true;
   } finally {
@@ -131,6 +141,6 @@ export function probe(file) {
   return new Promise((resolve, reject) => execFile(ffmpegPath, ['-hide_banner', '-i', file], (err, out, errOut) => {
     const dur = /Duration: (\d+):(\d+):([\d.]+)/.exec(errOut), vid = /Video:.*?(\d{3,5})x(\d{3,5}).*?([\d.]+) fps/.exec(errOut);
     if (!dur || !vid) return reject(new Error(`Không đọc được ${file}`));
-    resolve({ duration: +dur[1] * 3600 + +dur[2] * 60 + +dur[3], width: +vid[1], height: +vid[2], fps: +vid[3], audio: /Audio:/.test(errOut) });
+    resolve({ duration: +dur[1] * 3600 + +dur[2] * 60 + +dur[3], width: +vid[1], height: +vid[2], fps: +vid[3], audio: /Audio:/.test(errOut), bt709: /Video:[^\n]*bt709/.test(errOut) });
   }));
 }

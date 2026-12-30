@@ -70,8 +70,11 @@ export function solveTaught(start) {
     const [, cx, cz] = colors(p);
     return { right: p[0] === 1 ? cx : OPP[cx], front: p[2] === 1 ? cz : OPP[cz] };
   };
-  // Bốn chỗ của tầng dưới lần lượt được đưa về trước-phải; chỗ của góc mốc tự coi là đã xong.
-  for (let slot = 0; slot < 4; slot++) {
+  // Đưa góc mốc về trước-trái, rồi xếp ba chỗ còn lại: mỗi lần là chỗ trước-phải,
+  // ngay bên phải một góc trắng đã xong, đúng như lời dạy.
+  const DFL = [-1, -1, 1];
+  for (let k = 0; ids[at(DFL)[0]] !== anchorId; k++) { if (k > 3) fail('không đưa được góc mốc về trước-trái'); lookAhead(); }
+  for (let slot = 0; slot < 3; slot++) {
     if (slot) lookAhead();
     const { right, front } = frame();
     const solved = (s) => { const [d, r, f] = at(DFR).map((i) => s[i]); return d === WHITE && r === right && f === front; };
@@ -93,7 +96,7 @@ export function solveTaught(start) {
         let k = 0, t = ids;
         while (t[at(DFR)[0]] !== id) { k++; t = model.apply(t, Y(1)); }
         push(1, 'turn', [Y(k)]);
-        push(1, 'seq', ALG.bon.slice(), { seq: 'bon', reps: 1 });
+        push(1, 'seq', ALG.bon.slice(), { seq: 'bon', reps: 1, eject: true });   // đẩy góc kẹt sai chỗ lên tầng trên
         push(1, 'turn', [Y(4 - k)]);
       }
     }

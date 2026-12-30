@@ -75,11 +75,27 @@ export function checkClip(line, wav) {
   if (rms < 0.005) throw new Error(`Câu ${line.id} "${line.say}": âm thanh im lặng`);
 }
 
+// Xoá âm thanh của các câu được nêu để lần dựng sau tạo lại (khi nghe thấy đọc sai).
+export function forget(work, voice, lines, ids) {
+  for (const id of ids) {
+    const line = lines.find((l) => l.id === id);
+    if (!line) throw new Error(`Không có câu "${id}"`);
+    fs.rmSync(clipPath(work, voice, line.speak), { force: true });
+  }
+}
+
 export function durations(work, voice, lines) {
   const out = new Map();
   for (const l of lines) {
-    const wav = readWav(clipPath(work, voice, l.speak));
-    checkClip(l, wav);
+    const file = clipPath(work, voice, l.speak);
+    const wav = readWav(file);
+    try {
+      checkClip(l, wav);
+    } catch (e) {
+      // Câu hỏng không được nằm lại trong bộ nhớ đệm, nếu không mọi lần dựng sau đều lỗi y như vậy.
+      fs.rmSync(file, { force: true });
+      throw new Error(`${e.message}. Đã xoá ${file}; dựng lại để tạo lại câu này.`);
+    }
     out.set(l.id, Math.round((wav.samples.length / wav.rate) * 1000) / 1000);
   }
   return out;

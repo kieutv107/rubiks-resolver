@@ -48,3 +48,6 @@ test('Chrome chết giữa chừng thì tự mở lại và chụp tiếp, ảnh
     assert.equal(scene.restarts(), 1);
   } finally { await scene.close(); }
 });
+test('thiếu phông chữ thì dừng ngay, không dựng bằng phông dự phòng', async () => {
+  await assert.rejects(openScene({ font: 'Phông Không Có Thật' }), /Phông Không Có Thật/);
+});

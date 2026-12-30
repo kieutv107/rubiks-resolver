@@ -51,3 +51,30 @@ test('ffmpeg lỗi thì không còn tệp .part và không có tệp mp4', async
   assert.equal(fs.existsSync(outPath), false);
   assert.equal(fs.existsSync(outPath + '.part'), false);
 });
+test('trang cảnh quay báo lỗi thì không ra tệp mp4', async () => {
+  const outPath = path.join(tmp, 'page-error.mp4'), wav = path.join(tmp, 'sil.wav');
+  const { writeWav } = await import('../lib/narration.js');
+  writeWav(wav, new Int16Array(48000));
+  const tl = compile({ fps: 30, chapters: [{ id: 'c', title: 'C', step: 0, scenes: [{ id: 's', beats: [{ acts: [{ wait: 0.2 }] }] }] }] });
+  const real = await openScene();
+  try {
+    const scene = { shot: (d) => real.shot(d), errors: () => ['ReferenceError: hỏng'] };
+    await assert.rejects(encode({ timeline: tl, describe, scene, audioPath: wav, outPath }), /hỏng/);
+  } finally { await real.close(); }
+  assert.equal(fs.existsSync(outPath), false);
+  assert.equal(fs.existsSync(outPath + '.part'), false);
+});
+test('video được gắn nhãn màu BT.709', async () => {
+  assert.equal((await probe(path.join(tmp, 'rubik-2x2-draft.mp4'))).bt709, true);
+});
+test('dựng bị ngắt (SIGTERM) thì không để lại tệp .part', async () => {
+  const dir = path.join(tmp, 'killed');
+  const { spawn } = await import('node:child_process');
+  const child = spawn(process.execPath, ['build.js', '--draft', '--script', 'test/fixtures/mini-script.js', '--out', dir], { cwd: VIDEO_ROOT, stdio: 'ignore' });
+  const part = path.join(dir, 'rubik-2x2-draft.mp4.part');
+  for (let i = 0; i < 200 && !fs.existsSync(part); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(fs.existsSync(part), 'tệp .part phải xuất hiện trong lúc dựng');
+  child.kill('SIGTERM');
+  await new Promise((r) => child.on('close', r));
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => /\.mp4/.test(f)), []);
+});

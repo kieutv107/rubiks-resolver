@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { model, SEQ } from '../lib/cube.js';
 import { parseStrip } from '../lib/notation.js';
-import { validate, compile, lines, estimate } from '../lib/timeline.js';
+import { validate, compile, describe, lines, estimate } from '../lib/timeline.js';
 import script from '../script/script.js';
 
 const est = () => compile(script, new Map(lines(script).map((l) => [l.id, estimate(l.speak)])));
@@ -55,4 +55,44 @@ test('lời kết có địa chỉ trang web trên màn hình và trong phụ đ
 test('ước tính thời lượng nằm trong 9–12 phút', () => {
   const tl = est();
   assert.ok(tl.duration >= 540 && tl.duration <= 720, `${(tl.duration / 60).toFixed(2)} phút`);
+});
+
+/* ---- Hình phải khớp lời ---- */
+const VISIBLE = new Set([0, 1, 2]);   // máy quay chỉ thấy mặt trên, mặt phải, mặt trước
+const seenColours = (tl, t, home) => {
+  const d = describe(tl, t), out = [];
+  model.stickers.forEach((st, j) => { if (VISIBLE.has(st.face) && d.stickers[j] !== 6) out.push(d.stickers[j]); });
+  return out;
+};
+test('cảnh góc đầu tiên: thấy được cả ô trắng lẫn ô xanh lá của góc cần tìm', () => {
+  const tl = est();
+  const sc = tl.scenes.findIndex((s) => s.where === 'buoc-1.goc-dau');
+  const line = tl.lines.find((l) => l.id === 'buoc-1.goc-dau.1');
+  const d = describe(tl, line.t0 + 0.1);
+  assert.ok(sc >= 0);
+  // góc mốc (xanh lá ở mặt trước, tầng dưới) và góc cần tìm ở tầng trên
+  const topLayer = [];
+  model.stickers.forEach((st, j) => { if (VISIBLE.has(st.face) && st.pos[1] === 1 && d.stickers[j] !== 6) topLayer.push(d.stickers[j]); });
+  assert.ok(topLayer.includes(3) && topLayer.includes(2), `thấy: ${topLayer}`);
+});
+test('từ khoá ngắn, và thẻ tạm dừng không đè lên hình nhìn từ trên', () => {
+  const kws = [];
+  for (const sc of scenes) {
+    if (sc.set && sc.set.keyword) kws.push(sc.set.keyword);
+    for (const a of acts(sc)) if (a.set && a.set.keyword) kws.push(a.set.keyword);
+    if (acts(sc).some((a) => a.card)) assert.ok(!(sc.set && sc.set.top), `${sc.chapter}.${sc.id}`);
+  }
+  for (const k of kws) assert.ok([...k].length <= 36, k);
+});
+test('khối bị xáo đứng yên ít nhất một giây trước nước xoay đầu tiên', () => {
+  const first = est().segs.find((s) => s.move);
+  assert.ok(first.t0 >= 1 && first.t0 <= 3, String(first.t0));
+});
+test('cảnh lỗi đặt đèn pha sai bên thật sự cho thấy đèn pha ở bên phải', () => {
+  const tl = est();
+  const line = tl.lines.find((l) => l.id === 'buoc-3.loi-sai-ben.0');
+  const s = describe(tl, line.t0 + 0.1).stickers;
+  const row = (f) => [0, 1, 2, 3].map((i) => f * 4 + i).filter((i) => model.stickers[i].pos[1] === 1).map((i) => s[i]);
+  assert.equal(row(1)[0], row(1)[1]);
+  assert.notEqual(row(4)[0], row(4)[1]);
 });

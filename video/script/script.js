@@ -32,7 +32,7 @@ export default {
   chapters: [
     { id: 'mo-dau', title: 'Giải Rubik 2×2', step: 0, scenes: [
       scene('giai-nhanh', { state: 'example' }, [
-        beat('Khối Rubik hai nhân hai này đang bị xáo. Hết video này, bạn sẽ tự tay giải được nó.', [{ replay: 'example', pace: 'blitz' }]),
+        beat('Khối Rubik hai nhân hai này đang bị xáo. Hết video này, bạn sẽ tự tay giải được nó.', [{ wait: 1.2 }, { replay: 'example', pace: 'blitz' }]),
         beat('Bạn chỉ cần ba bước, và ba chuỗi nước xoay. Không cần biết gì trước.', [set({ keyword: '3 bước · 3 chuỗi nước', strip: null })]),
       ], 'solved'),
     ] },
@@ -49,7 +49,7 @@ export default {
 
     { id: 'lam-quen', title: 'Làm quen', step: 0, scenes: [
       lesson('cam-khoi', { state: 'solved', keyword: 'Vàng ở trên · Trắng ở dưới' }, [
-        beat('Hãy cầm khối sao cho mặt vàng ở trên, mặt trắng ở dưới. Trong lúc xoay, đừng nghiêng khối.'),
+        beat('Trong video này, màu vàng luôn ở trên, màu trắng luôn ở dưới. Khi làm theo, bạn đừng nghiêng khối.'),
         beat('Khối hai nhân hai có tám mảnh góc. Mỗi góc có ba màu.', [set({ mask: { only: ['UFR'] }, keyword: '8 góc · mỗi góc 3 màu' })]),
       ]),
       lesson('ky-hieu', { state: 'solved', keyword: 'Đọc ký hiệu' }, [
@@ -76,16 +76,16 @@ export default {
         beat('Hãy tìm trên khối của bạn một góc có ô trắng, rồi xoay cả khối để ô trắng đó quay xuống dưới. Đó là góc mốc.'),
         beat('Cầm khối để góc mốc nằm ở tầng dưới, phía trước, bên trái. Bạn sẽ thấy màu bên của nó. Ở đây là xanh lá.'),
       ]),
-      lesson('goc-dau', { state: { undo: `U' ${BON}` }, mask: { only: ['DFL', 'DFR'] }, keyword: 'Chỗ trống: trước, phải' }, [
+      lesson('goc-dau', { state: { undo: `U' ${BON}×3` }, mask: { only: ['DFL', 'DFR'] }, keyword: 'Chỗ trống: trước, phải' }, [
         beat('Chỗ cần xếp tiếp theo ở ngay bên phải góc mốc: tầng dưới, phía trước, bên phải.'),
         beat('Góc đặt vào đó phải có ô trắng, và có màu bên giống góc mốc. Ở đây là trắng và xanh lá.', [set({ keyword: 'Tìm góc: trắng + cùng màu bên' })]),
         after('Nó đang ở tầng trên. Xoay mặt trên để đưa nó về ngay phía trên chỗ trống.', [{ moves: "U'", pace: 'normal' }]),
-        beat('Rồi làm bộ bốn. Phải lên, trên sang trái, phải xuống, trên sang phải.', [set({ keyword: 'Làm bộ bốn' }), { moves: BON, pace: 'slow' }]),
+        beat('Rồi làm bộ bốn. Phải lên, trên sang trái, phải xuống, trên sang phải.', [set({ keyword: 'Làm bộ bốn' }), { moves: "R U R' U'", of: `${BON}×3`, at: 0, pace: 'slow' }]),
+        beat('Ô trắng chưa quay xuống dưới. Bạn cứ lặp lại bộ bốn, cho tới khi nó quay xuống.', [set({ keyword: 'Lặp tới khi trắng quay xuống' }), { moves: "R U R' U' R U R' U'", of: `${BON}×3`, at: 4, pace: 'normal' }]),
         beat('Góc trắng đã vào chỗ, và hai ô xanh lá nằm cạnh nhau.', [set({ keyword: 'Màu bên khớp nhau' })]),
       ], 'solved'),
-      lesson('ba-lan', { state: { undo: `${BON}×3` }, mask: { only: ['DFL', 'DFR'] }, keyword: 'Lặp tới khi trắng quay xuống' }, [
-        beat('Không phải lúc nào một lần cũng đủ. Ở đây ô trắng đang quay lên trên.'),
-        beat('Bạn cứ lặp lại bộ bốn, cho tới khi ô trắng quay xuống dưới. Lần này là ba lần.', [{ moves: `${BON}×3`, pace: 'normal' }]),
+      lesson('mot-lan', { state: { undo: BON }, mask: { only: ['DFL', 'DFR'] }, keyword: 'Trắng quay sang phải: 1 lần' }, [
+        beat('Số lần lặp tuỳ vào hướng của ô trắng. Ô trắng quay sang phải thì chỉ cần một lần.', [{ moves: BON, pace: 'normal' }], { sync: 'after' }),
       ], 'solved'),
       lesson('vd2-nam-lan', { state: { undo: `${BON}×5` }, mask: { only: ['DFL', 'DFR'] }, keyword: 'Lặp tới khi trắng quay xuống' }, [
         beat('Nếu ô trắng quay về phía bạn thì cần năm lần. Bạn không phải nhớ con số: cứ lặp lại tới khi xong.', [{ moves: `${BON}×5`, pace: 'fast' }]),
@@ -94,12 +94,12 @@ export default {
         beat('Có khi góc đã nằm đúng chỗ, nhưng ô trắng lại quay ra ngoài.'),
         beat('Vẫn là bộ bốn. Lặp lại tới khi ô trắng quay xuống dưới.', [{ moves: `${BON}×2`, pace: 'normal' }]),
       ], 'solved'),
-      lesson('goc-tiep', { state: { undo: `y U2 ${BON}` }, mask: { only: ['DBL', 'DFL', 'DFR'] }, keyword: 'Xoay cả khối sang góc kế tiếp' }, [
+      lesson('goc-tiep', { state: { undo: `y U2 ${BON}` }, mask: { only: ['DBL', 'DFL', 'DFR'] }, top: TOP, keyword: 'Xoay cả khối sang góc kế tiếp' }, [
         after('Xong một góc. Bây giờ xoay cả khối một phần tư vòng, để chỗ trống kế tiếp về phía trước, bên phải.', [{ turn: 'y', pace: 'slow' }]),
         after('Rồi làm lại đúng như cũ. Tìm góc trắng có màu bên khớp, đưa nó về phía trên chỗ trống.', [{ moves: 'U2', pace: 'normal' }]),
         beat('Và lặp bộ bốn. Cứ thế cho đủ bốn góc.', [{ moves: BON, pace: 'normal' }]),
       ], 'solved'),
-      lesson('ket-duoi', { state: { undo: `y' ${BON} y U' ${BON}` }, mask: { only: ['DFR', 'DBL', 'DBR'] }, keyword: 'Góc trắng kẹt sai chỗ' }, [
+      lesson('ket-duoi', { state: { undo: `y' ${BON} y U' ${BON}` }, mask: { only: ['DFR', 'DBL', 'DBR'] }, top: TOP, keyword: 'Góc trắng kẹt sai chỗ' }, [
         beat('Còn một tình huống nữa: góc trắng bạn cần lại nằm ở tầng dưới, nhưng sai chỗ.'),
         after('Xoay cả khối để nó về phía trước, bên phải, rồi làm bộ bốn một lần. Nó sẽ bật lên tầng trên.', [{ turn: "y'", pace: 'normal' }, { moves: BON, pace: 'normal' }]),
         after('Xoay khối trở lại, rồi xếp nó như bình thường.', [{ turn: 'y', pace: 'normal' }, { moves: "U'", pace: 'normal' }, { moves: BON, pace: 'normal' }]),
@@ -107,7 +107,7 @@ export default {
       lesson('on-lai', { state: 'solved', mask: 'top', keyword: '1. Tìm góc trắng có màu bên khớp' }, [
         beat('Nhắc lại bước một. Một: tìm góc trắng có màu bên khớp với góc bên cạnh.'),
         beat('Hai: xoay mặt trên, đưa nó về ngay phía trên chỗ trống.', [set({ keyword: '2. Đưa nó lên trên chỗ trống' })]),
-        beat('Ba: lặp bộ bốn, tới khi ô trắng quay xuống dưới.', [set({ keyword: '3. Lặp bộ bốn tới khi trắng quay xuống' })]),
+        beat('Ba: lặp bộ bốn, tới khi ô trắng quay xuống dưới.', [set({ keyword: '3. Lặp bộ bốn tới khi trắng xuống' })]),
         beat('Bốn: xoay cả khối sang chỗ trống kế tiếp, và làm lại.', [set({ keyword: '4. Xoay cả khối, làm góc kế tiếp' })]),
       ]),
       lesson('loi-nghieng', { state: 'solved', mask: 'top', keyword: 'Lỗi hay gặp: nghiêng khối' }, [
@@ -141,17 +141,17 @@ export default {
         after('Ở đây có một ô vàng. Xoay mặt trên để ô vàng đó nằm ở phía trước, bên trái.', [set({ keyword: '1 ô vàng: đặt nó ở trước-trái' }), { moves: 'U', pace: 'normal' }]),
         beat('Rồi làm Sune.', [{ moves: SUNE, pace: 'normal' }]),
       ], 'yellowFace'),
-      lesson('khong-o', { state: { undo: `U ${SUNE} U' ${SUNE}` }, mask: 'topSides', top: TOP, keyword: '0 ô vàng: ô vàng của góc trước-trái quay sang trái' }, [
+      lesson('khong-o', { state: { undo: `U ${SUNE} U' ${SUNE}` }, mask: 'topSides', top: TOP, keyword: '0 ô vàng: quay sang trái' }, [
         after('Không có ô vàng nào ở trên: xoay mặt trên tới khi góc trước-trái có ô vàng quay sang bên trái. Nhìn hình bên phải để thấy rõ.', [{ moves: 'U', pace: 'normal' }]),
         beat('Làm Sune.', [{ moves: SUNE, pace: 'normal' }]),
         after('Chưa xong, nhưng đừng lo. Đếm lại: bây giờ có một ô vàng. Đặt nó về trước-trái, rồi làm Sune lần nữa.', [set({ keyword: 'Đếm lại · đặt lại · làm lại' }), { moves: "U'", pace: 'normal' }, { moves: SUNE, pace: 'fast' }]),
       ], 'yellowFace'),
-      lesson('hai-o', { state: { undo: `U ${SUNE} ${SUNE} U2 ${SUNE}` }, mask: 'topSides', top: TOP, keyword: '2 ô vàng: ô vàng của góc trước-trái quay về phía bạn' }, [
+      lesson('hai-o', { state: { undo: `U ${SUNE} ${SUNE} U2 ${SUNE}` }, mask: 'topSides', top: TOP, keyword: '2 ô vàng: quay về phía bạn' }, [
         after('Hai ô vàng: xoay mặt trên tới khi góc trước-trái có ô vàng quay về phía bạn.', [{ moves: 'U', pace: 'normal' }]),
         beat('Làm Sune.', [{ moves: SUNE, pace: 'normal' }]),
         after('Rồi đếm lại, đặt lại, làm lại. Nhiều nhất là ba lần Sune, mặt vàng sẽ xong.', [set({ keyword: 'Đếm lại · đặt lại · làm lại' }), { moves: SUNE, pace: 'fast' }, { moves: 'U2', pace: 'normal' }, { moves: SUNE, pace: 'fast' }]),
       ], 'yellowFace'),
-      lesson('on-lai', { state: { undo: `U2 ${SUNE}` }, mask: 'topSides', top: TOP, keyword: '1 ô vàng: đặt nó ở trước-trái' }, [
+      lesson('on-lai', { state: 'solved', mask: 'topSides', keyword: '1 ô vàng: đặt nó ở trước-trái' }, [
         beat('Nhắc lại ba quy tắc đặt góc trước-trái. Một ô vàng ở trên: đặt chính ô đó vào trước-trái.'),
         beat('Không có ô vàng nào: ô vàng của góc trước-trái quay sang trái.', [set({ keyword: '0 ô vàng: quay sang trái' })]),
         beat('Hai ô vàng: ô vàng của góc trước-trái quay về phía bạn.', [set({ keyword: '2 ô vàng: quay về phía bạn' })]),
@@ -164,7 +164,7 @@ export default {
         beat('Giữa chừng, tầng trắng trông như bị phá hỏng.', [{ moves: "R U R' U", of: SUNE, at: 0, pace: 'normal' }]),
         beat('Đừng dừng lại. Làm hết bảy nước, tầng trắng sẽ tự về chỗ.', [{ moves: "R U2 R'", of: SUNE, at: 4, pace: 'normal' }]),
       ], 'yellowFace'),
-      lesson('tam-dung', { state: 'solved', mask: 'topSides', top: TOP, keyword: 'Xong bước 2' }, [
+      lesson('tam-dung', { state: 'solved', mask: 'topSides', keyword: 'Xong bước 2' }, [
         after('Bạn hãy tạm dừng video và làm xong mặt vàng. Khi xong, mặt trên của bạn toàn màu vàng.', [{ card: 'pause' }]),
       ]),
     ] },
@@ -195,9 +195,9 @@ export default {
         beat('Làm công thức đổi góc.', [set({ keyword: '2. Làm công thức đổi góc', strip: DOI })]),
         beat('Rồi xoay mặt trên cho các màu khớp nhau.', [set({ keyword: '3. Xoay mặt trên cho khớp', strip: null })]),
       ]),
-      lesson('loi-sai-ben', { state: { undo: DOI }, top: TOP, keyword: 'Lỗi hay gặp: đèn pha sai bên' }, [
-        beat('Lỗi hay gặp: đặt đèn pha bên phải. Đèn pha phải nằm bên trái, phía tay trái của bạn.'),
-      ]),
+      lesson('loi-sai-ben', { state: { undo: `U2 ${DOI}` }, top: TOP, keyword: 'Lỗi hay gặp: đèn pha bên phải' }, [
+        after('Lỗi hay gặp: để đèn pha ở bên phải, như thế này. Đèn pha phải nằm bên trái, phía tay trái của bạn.', [{ moves: 'U2', pace: 'normal' }, set({ keyword: 'Đèn pha phải ở bên trái' })]),
+      ], { headlights: 1 }),
       lesson('loi-quen-u', { state: { apply: 'U' }, top: TOP, keyword: 'Lỗi hay gặp: quên nước cuối' }, [
         after('Và đừng quên nước cuối cùng: xoay mặt trên cho tới khi các màu khớp nhau.', [{ moves: "U'", pace: 'normal' }]),
       ], 'solved'),

@@ -13,6 +13,6 @@ test('khối ví dụ dùng đủ ba bước và vừa một phút', () => {
   assert.equal(count('doi'), 1);
   const turns = segs.flatMap((g) => g.moves).length;
   assert.ok(turns >= 45 && turns <= 85, `số nước: ${turns}`);
-  assert.ok(!segs.some((g, i) => g.step === 1 && g.kind === 'turn' && segs[i + 1]?.kind === 'turn'));
+  assert.ok(!segs.some((g) => g.eject), 'không có góc kẹt sai chỗ');
   assert.ok(fitsVideo(segs));
 });

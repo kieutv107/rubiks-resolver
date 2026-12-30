@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { clipPath, missing, readWav, writeWav, checkClip, durations, mix, srt, chapters } from '../lib/narration.js';
+import { clipPath, missing, forget, readWav, writeWav, checkClip, durations, mix, srt, chapters } from '../lib/narration.js';
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'narr-'));
 test.after(() => fs.rmSync(work, { recursive: true, force: true }));
@@ -58,4 +58,18 @@ test('srt và danh sách chương', () => {
   assert.equal(srt({ lines: [{ say: 'A', t0: 0, t1: 1 }, { say: 'B', t0: 3661.25, t1: 3662 }] }),
     '1\n00:00:00,000 --> 00:00:01,000\nA\n\n2\n01:01:01,250 --> 01:01:02,000\nB\n');
   assert.equal(chapters({ chapters: [{ title: 'Mở đầu', t0: 0 }, { title: 'Bước 1', t0: 100.4 }] }), '0:00 Mở đầu\n1:40 Bước 1\n');
+});
+test('câu hỏng bị xoá khỏi bộ nhớ đệm để lần dựng sau tạo lại, và lỗi nêu đường dẫn', () => {
+  const ls = [{ id: 'z', say: 'Ba', speak: 'Ba' }];
+  const file = clipPath(work, 'V', 'Ba');
+  writeWav(file, silence(2).samples);
+  assert.throws(() => durations(work, 'V', ls), new RegExp(file.replace(/[.\\/]/g, '\\$&')));
+  assert.deepEqual(missing(work, 'V', ls).map((l) => l.id), ['z']);
+});
+test('forget xoá đúng các câu được nêu để tạo lại', () => {
+  const ls = [{ id: 'k1', say: 'Bốn', speak: 'Bốn' }, { id: 'k2', say: 'Năm', speak: 'Năm' }];
+  ls.forEach((l) => writeTone(clipPath(work, 'V', l.speak), 1));
+  forget(work, 'V', ls, ['k2']);
+  assert.deepEqual(missing(work, 'V', ls).map((l) => l.id), ['k2']);
+  assert.throws(() => forget(work, 'V', ls, ['khong-co']), /khong-co/);
 });

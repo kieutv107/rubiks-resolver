@@ -1,10 +1,10 @@
-/* Dựng video: node build.js [--draft] [--audio] [--frames 12.5,80] [--chapter id] [--script tệp] [--out thư mục] */
+/* Dựng video: node build.js [--draft] [--audio] [--frames 12.5,80] [--chapter id] [--redo mã-câu,mã-câu] [--script tệp] [--out thư mục] */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { workDir, outDir, VIDEO_ROOT } from './lib/paths.js';
 import { validate, compile, describe, lines, estimate } from './lib/timeline.js';
-import { synth, durations, clipIndex, mix, srt, chapters } from './lib/narration.js';
+import { synth, durations, clipIndex, forget, mix, srt, chapters } from './lib/narration.js';
 import { openScene, encode } from './lib/capture.js';
 
 const MIN = 540, MAX = 720;
@@ -16,13 +16,14 @@ export function checkDuration(seconds, { draft = false } = {}) {
 }
 
 function parseArgs(argv) {
-  const a = { draft: false, audio: false, frames: null, chapter: null, script: 'script/script.js', out: null };
+  const a = { draft: false, audio: false, frames: null, chapter: null, redo: [], script: 'script/script.js', out: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === '--draft') a.draft = true;
     else if (k === '--audio') a.audio = true;
     else if (k === '--frames') a.frames = String(argv[++i] || '').split(',').filter(Boolean).map(Number);
     else if (k === '--chapter') a.chapter = argv[++i];
+    else if (k === '--redo') a.redo = String(argv[++i] || '').split(',').filter(Boolean);
     else if (k === '--script') a.script = argv[++i];
     else if (k === '--out') a.out = argv[++i];
     else throw new Error('Tham số không hợp lệ: ' + k);
@@ -52,6 +53,7 @@ export async function main(argv) {
     lens = new Map(all.map((l) => [l.id, estimate(l.speak)]));
     clips = new Map();
   } else {
+    forget(work, voice, all, args.redo);
     const made = await synth(work, voice, all, (s) => process.stderr.write(s));
     if (made) say(`Đã tạo ${made} câu đọc mới.`);
     lens = durations(work, voice, all);
@@ -106,5 +108,6 @@ export async function main(argv) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.on('SIGINT', () => process.exit(130));
+  process.on('SIGTERM', () => process.exit(143));
   main(process.argv.slice(2)).catch((e) => { process.stderr.write(`Lỗi: ${e.message}\n`); process.exit(1); });
 }
