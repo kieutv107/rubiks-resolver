@@ -2,7 +2,9 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { spawn, execFile } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
+import ffmpegPath from 'ffmpeg-static';
 import { REPO_ROOT } from './paths.js';
 
 export const WIDTH = 1920, HEIGHT = 1080;
@@ -54,4 +56,55 @@ export async function openScene() {
     await browser.close(); await site.close();
     throw e;
   }
+}
+
+/* ---------- Ghi video ---------- */
+
+// Chụp từng khung và đẩy thẳng vào ffmpeg. Ghi vào <outPath>.part, chỉ đổi tên khi ffmpeg xong;
+// lỗi hoặc bị ngắt thì xoá tệp dở. Khung có bản mô tả giống hệt khung trước dùng lại ảnh cũ.
+export async function encode({ timeline, describe, scene, audioPath, outPath, onProgress = () => {} }) {
+  const part = outPath + '.part';
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const ff = spawn(ffmpegPath, [
+    '-y', '-v', 'error',
+    '-f', 'image2pipe', '-framerate', String(timeline.fps), '-c:v', 'png', '-i', '-',
+    '-i', audioPath,
+    '-map', '0:v', '-map', '1:a',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(timeline.fps),
+    '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mp4', part,
+  ], { stdio: ['pipe', 'ignore', 'pipe'] });
+  let log = '', exited = false;
+  ff.stderr.on('data', (b) => { log = (log + b).slice(-4000); });
+  ff.stdin.on('error', () => {});
+  const done = new Promise((resolve) => ff.on('close', (code) => { exited = true; resolve(code); }));
+  const stop = () => { try { ff.kill('SIGKILL'); } catch { /* đã thoát */ } };
+  process.once('exit', stop);
+  let ok = false;
+  try {
+    let prevKey = null, png = null, shots = 0;
+    for (let f = 0; f < timeline.frames && !exited; f++) {
+      const desc = describe(timeline, f / timeline.fps);
+      const key = JSON.stringify(desc);
+      if (key !== prevKey) { png = await scene.shot(desc); prevKey = key; shots++; }
+      if (!ff.stdin.write(png)) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done]);
+      onProgress(f + 1, timeline.frames, shots);
+    }
+    ff.stdin.end();
+    const code = await done;
+    if (code !== 0) throw new Error(`ffmpeg lỗi (mã ${code}): ${log.trim().split('\n').pop() || ''}`);
+    fs.renameSync(part, outPath);
+    ok = true;
+  } finally {
+    process.removeListener('exit', stop);
+    if (!ok) { stop(); await done; fs.rmSync(part, { force: true }); }
+  }
+}
+
+// Thông tin cơ bản của một tệp video, đọc từ đầu ra của ffmpeg.
+export function probe(file) {
+  return new Promise((resolve, reject) => execFile(ffmpegPath, ['-hide_banner', '-i', file], (err, out, errOut) => {
+    const dur = /Duration: (\d+):(\d+):([\d.]+)/.exec(errOut), vid = /Video:.*?(\d{3,5})x(\d{3,5}).*?([\d.]+) fps/.exec(errOut);
+    if (!dur || !vid) return reject(new Error(`Không đọc được ${file}`));
+    resolve({ duration: +dur[1] * 3600 + +dur[2] * 60 + +dur[3], width: +vid[1], height: +vid[2], fps: +vid[3], audio: /Audio:/.test(errOut) });
+  }));
 }
