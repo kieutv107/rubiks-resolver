@@ -110,3 +110,37 @@ test('validate bắt lời nói sai về khối', () => {
   assert.throws(() => validate(script({}, {}, 'tidy')), /c\.s.*tidy/);
   validate(mini);
 });
+
+/* ---- Những thứ kịch bản thật cần thêm ---- */
+test('trạng thái đầu cảnh nhận cả phép xoay cả khối', () => {
+  const tl = compile(script({ acts: [{ turn: 'y', pace: 'blitz' }, { moves: "U2 (R U R' U')", pace: 'blitz' }] }, { state: { undo: "y U2 (R U R' U')" } }), new Map());
+  assert.deepEqual(describe(tl, tl.duration).stickers, model.solved());
+  assert.notDeepEqual(describe(tl, 0).stickers, model.solved());
+});
+test('thẻ tạm dừng nhận lời riêng', () => {
+  const tl = compile(script({ acts: [{ card: 'pause', text: 'Tạm dừng. Thử sáu lần.' }] }), new Map());
+  assert.equal(describe(tl, 1).card.text, 'Tạm dừng. Thử sáu lần.');
+});
+test('một nhịp xoay một đoạn của công thức nhưng dải ký hiệu vẫn là cả công thức', () => {
+  const of = "(R U R') U (R U2 R')";
+  const tl = compile(script({ acts: [{ moves: "R U2 R'", of, at: 4, pace: 'slow' }] }, { state: { undo: "R U2 R'" } }), new Map());
+  const d = describe(tl, 0.5);
+  assert.equal(d.strip.tokens.length, 7);
+  assert.equal(d.strip.active, 4); assert.equal(d.strip.done, 4);
+  assert.deepEqual(describe(tl, tl.duration).stickers, model.solved());
+  assert.throws(() => compile(script({ acts: [{ moves: 'R U', of, at: 4 }] }), new Map()), /c\.s.*không khớp/);
+});
+test('replay từng bước một', () => {
+  const beat = { acts: [{ replay: 'example', step: 1, pace: 'blitz' }] };
+  const tl = compile(script(beat, { state: 'example' }), new Map());
+  const end = describe(tl, tl.duration).stickers;
+  assert.ok(!isSolved(end));
+  assert.ok([12, 13, 14, 15].every((i) => end[i] === 3));
+  const all = compile(script({ acts: [1, 2, 3].map((step) => ({ replay: 'example', step, pace: 'blitz' })) }, { state: 'example' }), new Map());
+  assert.ok(isSolved(describe(all, all.duration).stickers));
+});
+test('khoảng nghỉ mặc định của cả kịch bản', () => {
+  const s = script({ acts: [{ wait: 1 }] });
+  s.gap = 0.6;
+  assert.equal(compile(s, new Map()).duration, 1.6);
+});

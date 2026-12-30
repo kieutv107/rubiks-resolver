@@ -93,6 +93,8 @@
     $('thumb').hidden = !d.thumb;
     if (d.thumb) thumb.setState(d.thumb);
     $('keyword').textContent = d.keyword || '';
+    $('keyword').classList.toggle('keyword--url', !!d.keyword && !/\s/.test(d.keyword) && d.keyword.length > 16);
+    $('side').classList.toggle('side--thumb', !!d.thumb);
     const top = $('top');
     top.replaceChildren();
     if (d.top) { top.appendChild(el('div', 'topbox__label', 'Nhìn từ trên xuống')); top.appendChild(topView(d.top.stickers, d.top.arrows)); }

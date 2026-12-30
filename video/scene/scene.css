@@ -14,7 +14,9 @@ body { background: var(--bg); }
 .mid__cube { display: grid; place-items: center; background: var(--stage); }
 .mid__cube .cube3d { --u: 196; }
 .side { position: relative; padding: 44px 64px 0 56px; display: flex; flex-direction: column; gap: 28px; }
-.keyword { font-size: 68px; font-weight: 800; line-height: 1.16; letter-spacing: -0.015em; max-width: 620px; min-height: 80px; }
+.keyword { font-size: 64px; font-weight: 800; line-height: 1.16; letter-spacing: -0.015em; max-width: 740px; min-height: 80px; }
+.side--thumb .keyword { max-width: 540px; }
+.keyword--url { font-size: 48px; white-space: nowrap; }
 .topbox .topview { width: 330px; height: 330px; }
 .topbox__label { font-size: 26px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
 .thumb { position: absolute; right: 48px; top: 28px; text-align: center; background: var(--panel); border: 3px solid var(--line); border-radius: 22px; padding: 10px 14px 4px; }

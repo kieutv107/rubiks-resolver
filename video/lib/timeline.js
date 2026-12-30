@@ -38,12 +38,17 @@ function maskSet(mask) {
   throw new Error('Lớp tô xám không hợp lệ: ' + JSON.stringify(mask));
 }
 
+// Công thức đặt trạng thái có thể chứa phép xoay cả khối (y, y', y2).
+function stateMoves(alg) {
+  return (String(alg).match(/\([^()]*\)(?:×\d+)?|\S+/g) || []).flatMap((tok) => (TURNS[tok] ? [Y(TURNS[tok])] : parseStrip(tok).moves));
+}
+
 function startPerm(state, prev) {
   if (state == null || state === 'solved') return IDENTITY.slice();
   if (state === 'keep') return prev.slice();
   if (state === 'example') return model.applyAlg(IDENTITY, model.parse(EXAMPLE_SCRAMBLE));
-  if (typeof state === 'object' && state.undo) return model.applyAlg(IDENTITY, model.invertAlg(parseStrip(state.undo).moves));
-  if (typeof state === 'object' && state.apply) return model.applyAlg(IDENTITY, parseStrip(state.apply).moves);
+  if (typeof state === 'object' && state.undo) return model.applyAlg(IDENTITY, model.invertAlg(stateMoves(state.undo)));
+  if (typeof state === 'object' && state.apply) return model.applyAlg(IDENTITY, stateMoves(state.apply));
   throw new Error('Trạng thái không hợp lệ: ' + JSON.stringify(state));
 }
 
@@ -118,16 +123,22 @@ export function compile(script, durations = new Map()) {
           if (active >= 0) view.done = active + 1;
           hold(cur + rest);
         };
-        const runMoves = (alg, p) => {
-          const { moves, tokens } = parseStrip(alg);
-          view.strip = tokens; view.done = 0;
-          moves.forEach((m, i) => spin(m, p, i));
+        // of/at: xoay một đoạn của công thức `of`, bắt đầu từ ô thứ `at`, dải ký hiệu vẫn là cả công thức.
+        const runMoves = (alg, p, of, at = 0) => {
+          const { moves } = parseStrip(alg);
+          const whole = of ? parseStrip(of) : parseStrip(alg);
+          const want = model.algToString(whole.moves.slice(at, at + moves.length));
+          if (want !== model.algToString(moves)) throw new Error(`"${alg}" không khớp với đoạn thứ ${at} của "${of}"`);
+          view.strip = whole.tokens; view.done = at;
+          moves.forEach((m, i) => spin(m, p, at + i));
         };
         const act = (a) => {
-          const keys = Object.keys(a).filter((k) => k !== 'pace');
+          const EXTRA = { moves: ['of', 'at'], card: ['text'], replay: ['step'] };
+          const main = Object.keys(EXTRA).find((k) => k in a);
+          const keys = Object.keys(a).filter((k) => k !== 'pace' && !(main && EXTRA[main].includes(k)));
           if (keys.length !== 1) throw new Error('Hành động không hợp lệ: ' + JSON.stringify(a));
           const kind = keys[0];
-          if (kind === 'moves') runMoves(a.moves, pace(a.pace));
+          if (kind === 'moves') runMoves(a.moves, pace(a.pace), a.of, a.at);
           else if (kind === 'turn') {
             if (!TURNS[a.turn]) throw new Error('Xoay cả khối không hợp lệ: ' + a.turn);
             spin(Y(TURNS[a.turn]), pace(a.pace), -1);
@@ -135,10 +146,10 @@ export function compile(script, durations = new Map()) {
           else if (kind === 'set') apply(a.set);
           else if (kind === 'card') {
             if (a.card !== 'pause') throw new Error('Thẻ không hợp lệ: ' + a.card);
-            view.card = { text: PAUSE_TEXT }; hold(cur + CARD); view.card = null;
+            view.card = { text: a.text || PAUSE_TEXT }; hold(cur + CARD); view.card = null;
           } else if (kind === 'replay') {
             const p = pace(a.pace);
-            for (const g of solveTaught(colorsOf(perm))) {
+            for (const g of solveTaught(colorsOf(perm)).filter((x) => a.step == null || x.step === a.step)) {
               view.step = g.step; view.keyword = STEP_KEYWORDS[g.step];
               if (g.kind === 'turn') { view.strip = null; g.moves.forEach((m) => spin(m, p, -1)); }
               else runMoves(g.kind === 'seq' ? (g.seq === 'bon' ? `${DISPLAY.bon}×${g.reps}` : DISPLAY[g.seq]) : model.algToString(g.moves), p);
@@ -156,7 +167,7 @@ export function compile(script, durations = new Map()) {
           if (b.say) lineList.push({ id, say: b.say, t0, t1: round(t0 + narr) });
           if (b.sync === 'after') hold(t0 + narr);
           (b.acts || []).forEach(act);
-          hold(Math.max(t0 + narr, cur) + (b.gap ?? GAP));
+          hold(Math.max(t0 + narr, cur) + (b.gap ?? script.gap ?? GAP));
         });
         scenes.push({ where, expect: sc.expect, start, end: perm.slice() });
       } catch (e) {
