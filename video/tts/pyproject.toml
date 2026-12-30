@@ -1,0 +1,12 @@
+[project]
+name = "rubik-video-tts"
+version = "0.1.0"
+description = "Tạo lời đọc cho video bằng VieNeu-TTS, chạy hoàn toàn trên máy."
+requires-python = "==3.12.*"
+dependencies = [
+    "vieneu",
+    "numba>=0.60",
+    "llvmlite>=0.43",
+    "soundfile",
+    "numpy",
+]
