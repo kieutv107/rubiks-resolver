@@ -101,6 +101,8 @@
     drawStrip(d.strip);
   };
 
-  window.sceneReady = Promise.all(['400', '700', '800'].map((w) => document.fonts.load(`${w} 40px "Be Vietnam Pro"`, 'Tiếng Việt')))
-    .then(() => document.fonts.ready).then(() => true);
+  // Nạp mọi tập con của phông chữ trước khung đầu tiên; nếu không, khung đầu có thể vẽ bằng phông dự phòng.
+  window.sceneReady = Promise.all([...document.fonts].map((f) => f.load().catch(() => null)))
+    .then(() => document.fonts.ready)
+    .then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))));
 })();
