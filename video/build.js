@@ -84,7 +84,7 @@ export async function main(argv) {
   mix(tl, clips, audioPath);
   const scene = await openScene();
   const t0 = Date.now();
-  let lastPct = -1, shots = 0;
+  let lastPct = -1, shots = 0, restarts = 0;
   try {
     await encode({ timeline: tl, describe, scene, audioPath, outPath, onProgress: (f, n, s) => {
       shots = s;
@@ -92,6 +92,7 @@ export async function main(argv) {
       if (pct !== lastPct) { lastPct = pct; say(`  ${pct}%`); }
     } });
   } finally {
+    restarts = scene.restarts();
     await scene.close();
     fs.rmSync(audioPath, { force: true });
   }
@@ -99,6 +100,7 @@ export async function main(argv) {
   if (!args.chapter) fs.writeFileSync(path.join(out, args.draft ? 'chapters-draft.txt' : 'chapters.txt'), chapters(tl));
   const secs = (Date.now() - t0) / 1000;
   say(`Xong ${outPath}`);
+  if (restarts) say(`Chrome phải mở lại ${restarts} lần trong lúc chụp.`);
   say(`Chụp ${shots} ảnh cho ${tl.frames} khung trong ${secs.toFixed(0)} giây (${(tl.frames / secs).toFixed(1)} khung/giây); tổng ${((Date.now() - started) / 1000).toFixed(0)} giây.`);
 }
 

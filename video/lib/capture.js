@@ -29,33 +29,59 @@ export function serve(root = REPO_ROOT) {
 }
 
 // Mở trang cảnh quay. shot(desc) vẽ đúng bản mô tả rồi trả về ảnh PNG 1920×1080.
+// Khung hình là hàm thuần của bản mô tả, nên khi Chrome treo hoặc chết giữa chừng,
+// shot() mở lại trình duyệt và chụp lại đúng khung đó.
 export async function openScene() {
   const site = await serve();
-  const browser = await puppeteer.launch({
-    executablePath: CHROME,
-    headless: true,
-    args: ['--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none', '--disable-lcd-text'],
-  });
   const errors = [];
-  try {
-    const page = await browser.newPage();
+  let browser = null, page = null, restarts = 0;
+  const start = async () => {
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      protocolTimeout: 30000,
+      args: ['--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none', '--disable-lcd-text',
+        '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+    });
+    page = await browser.newPage();
     await page.setViewport({ width: WIDTH, height: HEIGHT, deviceScaleFactor: 1 });
     page.on('pageerror', (e) => errors.push(String(e.message || e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(`${site.url}/video/scene/index.html`, { waitUntil: 'load' });
     await page.evaluate(() => window.sceneReady);
-    return {
-      async shot(desc, type = 'png') {
-        await page.evaluate((d) => window.renderFrame(d), desc);
-        return Buffer.from(await page.screenshot(type === 'png' ? { type: 'png' } : { type: 'jpeg', quality: 95 }));
-      },
-      errors: () => errors.slice(),
-      async close() { await browser.close(); await site.close(); },
-    };
+  };
+  const stop = async () => {
+    const b = browser;
+    browser = page = null;
+    if (!b) return;
+    try { b.process()?.kill('SIGKILL'); } catch { /* đã thoát */ }
+    await b.close().catch(() => {});
+  };
+  try {
+    await start();
   } catch (e) {
-    await browser.close(); await site.close();
+    await stop(); await site.close();
     throw e;
   }
+  return {
+    async shot(desc) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          if (!page) await start();
+          await page.evaluate((d) => window.renderFrame(d), desc);
+          return Buffer.from(await page.screenshot({ type: 'png' }));
+        } catch (e) {
+          await stop();
+          if (attempt >= 2) throw new Error(`Chrome không chụp được khung hình sau 3 lần thử: ${e.message}`);
+          restarts++;
+        }
+      }
+    },
+    crash() { browser?.process()?.kill('SIGKILL'); },
+    restarts: () => restarts,
+    errors: () => errors.slice(),
+    async close() { await stop(); await site.close(); },
+  };
 }
 
 /* ---------- Ghi video ---------- */

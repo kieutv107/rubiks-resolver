@@ -38,3 +38,13 @@ test('trang cảnh quay không báo lỗi nào khi vẽ mọi loại khung', asy
     assert.deepEqual(scene.errors(), []);
   } finally { await scene.close(); }
 });
+test('Chrome chết giữa chừng thì tự mở lại và chụp tiếp, ảnh không đổi', async () => {
+  const scene = await openScene();
+  try {
+    const d = describe(compile(mini, new Map()), 2.0);
+    const a = sha(await scene.shot(d));
+    scene.crash();
+    assert.equal(sha(await scene.shot(d)), a);
+    assert.equal(scene.restarts(), 1);
+  } finally { await scene.close(); }
+});
